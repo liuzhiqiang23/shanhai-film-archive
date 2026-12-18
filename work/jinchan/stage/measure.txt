@@ -1,0 +1,69 @@
+window.measure=(rate,phaseStart)=>{
+const va=new V(),vb=new V(),hit=new V(),ray=new T.Ray()
+function cross(a,b,t){
+ ray.origin.copy(a);ray.direction.subVectors(b,a)
+ return ray.intersectTriangle(t.a,t.b,t.c,false,hit)&&a.distanceToSquared(hit)<=ray.direction.lengthSq()
+}
+function collide(t,u){
+ return cross(t.a,t.b,u)||cross(t.b,t.c,u)||cross(t.c,t.a,u)||cross(u.a,u.b,t)||cross(u.b,u.c,t)||cross(u.c,u.a,t)
+}
+function build(ts){
+ let box=new T.Box3()
+ for(let t of ts)box.union(t.box)
+ if(ts.length<10)return {box,ts}
+ let dim=box.getSize(new V()),axis=dim.x>dim.y?(dim.x>dim.z?'x':'z'):(dim.y>dim.z?'y':'z')
+ ts.sort((t,u)=>t.a[axis]-u.a[axis])
+ let i=ts.length>>1
+ return {box,kids:[build(ts.slice(0,i)),build(ts.slice(i))]}
+}
+function query(tree,t){
+ if(!tree.box.intersectsBox(t.box))return false
+ if(tree.kids)return query(tree.kids[0],t)||query(tree.kids[1],t)
+ return tree.ts.some(u=>u.box.intersectsBox(t.box)&&collide(u,t))
+}
+function tris(o,transform){
+ const g=o.geometry,attr=g.attributes.position,index=g.index,vs=[],out=[]
+ for(let i=0;i<attr.count;i++)vs.push(new V().fromBufferAttribute(attr,i).applyMatrix4(transform))
+ for(let i=0;i<(index?index.count:vs.length);i+=3){
+  let a=vs[index?index.getX(i):i],b=vs[index?index.getX(i+1):i+1],c=vs[index?index.getX(i+2):i+2]
+  let box=new T.Box3().expandByPoint(a).expandByPoint(b).expandByPoint(c)
+  out.push({a,b,c,box})
+ }
+ return out
+}
+function tree(p){
+ p.updateMatrixWorld(true)
+ return p.children.map(o=>build(tris(o,o.matrix)))
+}
+const bulb=new T.Mesh(sphere)
+for(let [y,r] of [[-1.22,.427],[-1.909,.615],[-.811,.124]]){
+ let o=bulb.clone();o.scale.setScalar(r);o.position.y=y;bar.add(o)
+}
+let results={}
+for(let [action,prop,side,dur] of [['coin',token,1,4.6],['flask',bar,-1,7]]){
+ let trees=tree(prop),issues={},count=0,hand=rig[side].hand
+ active=action;playing=false
+ for(let f=0;f<dur*rate;f++){
+  seconds=phaseStart+f/rate;age=f/rate;perform(0);root.updateMatrixWorld(true);bar.updateMatrixWorld(true)
+  if(!prop.visible)continue
+  let inv=prop.matrixWorld.clone().invert()
+  count++
+  hand.children.forEach((o,i)=>{
+   if(!o.isMesh)return
+   let transform=inv.clone().multiply(o.matrixWorld)
+   let box=new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(transform)
+   let possible=trees.map((tr,j)=>tr.box.intersectsBox(box)?j:-1).filter(j=>j>=0)
+   if(!possible.length)return
+   let ts=tris(o,transform)
+   for(let j of possible){
+    if(ts.some(t=>query(trees[j],t))){
+     let key=i+'v'+j; if(!issues[key])issues[key]=[]
+     issues[key].push(+age.toFixed(3))
+    }
+   }
+  })
+ }
+ results[action]={count,issues}
+}
+return results
+}

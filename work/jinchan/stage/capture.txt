@@ -1,0 +1,26 @@
+window.sample=(t)=>{
+ let part=t<4.6?'coin':t<11.6?'flask':t<18.4?'walk':t<25.8?'talk':'coin'
+ let local=t-(t<4.6?0:t<11.6?4.6:t<18.4?11.6:t<25.8?18.4:25.8)
+ window.lineTime=local
+ let isolated=t>=6.56&&t<9.05||t>=26.98&&t<29.04
+ if(isolated&&!focus)inspectGrip(part)
+ if(!isolated&&focus)exitDetail()
+ active=part;playing=true;age=Math.max(0,local-1/24);seconds=t
+ animate(1/24);root.updateMatrixWorld(true)
+ let a=-.32,dist=19.7,y=4.72,z=0,h=2
+ if(isolated){
+  let p=detailPoint(),ang=part==='flask'?-1.18+(t-6.56)*1.27:-1.15+(t-26.98)*.57
+  cam.position.copy(p).add(new V(Math.sin(ang)*5.4,.58,Math.cos(ang)*5.4));cam.lookAt(p)
+ }else{
+ if(part==='coin'){a=.16-.085*local;dist=18.65-local*.62;y=5.36}
+ if(part==='flask'){a=-1.64+smooth(0,3.1,local)*1.26-.64*smooth(4.2,7,local);y=4.51}
+ if(part==='walk'){a=-.6+local*.12;dist=21}
+ if(part==='talk'){a=.24-.046*local;dist=8.1-.183*local;y=8.31;z=1.26;h=.6}
+ cam.position.set(Math.sin(a)*dist,y+h,z+dist*Math.cos(a));cam.lookAt(0,y,z)
+ }
+ for(let o of decor)o.visible=!focus&&o.position.x*cam.position.x+o.position.z*cam.position.z<60
+ for(let o of roof)o.visible=!focus&&cam.position.y<12
+ dust.rotation.y=t*.037;R.shadowMap.needsUpdate=true;R.render(scene,cam)
+ return R.domElement.toDataURL('image/jpeg',.955)
+}
+

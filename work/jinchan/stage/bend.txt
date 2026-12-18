@@ -1,0 +1,40 @@
+ const rest=attrP.array.slice()
+ shape.setAttribute('bindPoint',new T.BufferAttribute(rest,3))
+ const armSkin=wristSkin.clone()
+ style(armSkin,'SKIN HAND BRIDGE')
+ const continuous=attach(hand,shape,armSkin)
+ continuous.frustumCulled=false
+ let posed=attrP.array
+ let upAxis=new V(0,1,0),rot=new T.Quaternion(),center=new V()
+ wrists.push(()=>{
+  const {fore,upper}=rig[side]
+  let elbow=hand.worldToLocal(fore.getWorldPosition(new V()))
+  let axis=elbow.clone().normalize()
+  let a=hand.worldToLocal(upper.getWorldPosition(new V())).sub(elbow).normalize()
+  const angle=upAxis.angleTo(axis),pivot=new V().crossVectors(upAxis,axis).normalize()
+  for(let j=0;j<=192;j++){
+   let start=j*121*3,y=rest[start+1]
+   if(y<-.48)continue
+   let v=T.MathUtils.clamp((y+.48)/.96,0,1)
+   let p=.48*v*v
+   center.copy(axis).multiplyScalar(p+Math.max(0,y-.48))
+   center.y-=.48*(1-v)*(1-v)
+   if(y>1.24)center.addScaledVector(a,(y-1.24)*.41).addScaledVector(axis,-.24*(y-1.24))
+   let direction=upAxis.clone().lerp(axis,v).normalize()
+   rot.setFromUnitVectors(upAxis,direction)
+   let right=new V(1,0,0).applyQuaternion(rot),front=new V(0,0,1).applyQuaternion(rot)
+   for(let k=start;k<start+363;k+=3){
+    let x=rest[k],z=rest[k+2]
+    posed[k]=center.x+right.x*x+front.x*z
+    posed[k+1]=center.y+right.y*x+front.y*z
+    posed[k+2]=center.z+right.z*x+front.z*z
+   }
+  }
+  attrP.needsUpdate=true;shape.computeVertexNormals()
+  let norm=shape.attributes.normal
+  for(let j=0;j<=192;j++){
+   let i=j*121,n=new V().fromBufferAttribute(norm,i).add(new V().fromBufferAttribute(norm,i+120)).normalize()
+   norm.setXYZ(i,n.x,n.y,n.z);norm.setXYZ(i+120,n.x,n.y,n.z)
+  }
+ })
+
