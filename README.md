@@ -2,7 +2,7 @@
 
 ![青龙穿云](work/longyun/poster.jpg)
 
-从湖心亭的月色到穿云的青龙，这里收录了五组作品和制作过程中的模型、声音、代码。想直接看效果，可以先[在手机上打开金蟾](https://movie.jszzbinfo.cn/jinchan/)，或从下面挑一部下载。
+从湖心亭的月色到穿云的青龙，这里收录了六组作品和制作过程中的模型、声音、代码。想直接看效果，可以先[在手机上打开金蟾](https://movie.jszzbinfo.cn/jinchan/)，或从下面挑一部下载。
 
 ## 放映单
 
@@ -18,6 +18,12 @@
 金蟾 · 舞台 | 0:30 | [表演与对白 · 52.8 MB](https://github.com/liuzhiqiang23/shanhai-film-archive/releases/download/v1.0/JinChan-Stage.mp4)
 
 ## 互动场景
+
+[![翠曜星仪](work/jade-stage/stage.jpg)](https://movie.jszzbinfo.cn/jade-stage/)
+
+**[翠曜星仪](https://movie.jszzbinfo.cn/jade-stage/)**　拖动查看星仪，双指缩放。「星轨」「共振」「绽放」可单独播放或随机切换。选「载入模型」可在本地查看内嵌资源的未压缩 GLB，文件留在浏览器中。
+
+[手机访问二维码](work/jade-stage/Jade-QR.png) · [离线网页](outputs/Jade-Stage.html) · [源码及构建说明](work/jade-stage)
 
 [![金蟾](work/jinchan/stage/hero.jpg)](https://movie.jszzbinfo.cn/jinchan/)
 
