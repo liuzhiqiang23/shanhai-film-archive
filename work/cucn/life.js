@@ -58,7 +58,7 @@ export function campusLife(scene,cam,soft,cube,seed){
  for(let i=0;i<16;i++){
   person(-279+rand()*29,262+i*2.3,rand()*tw,0,rand()*6,.18)
   person(-191+i*24,311+rand()*2,i%2?PI/2:-PI/2,388,rand()*4,.16)
-  person(i%2?62.5:65.5,260+i*3.4+rand()*.83,i%2?0:PI,55,rand()*3,.18)
+  person(i%2?57.5:70.5,260+i*3.4+rand()*.83,i%2?0:PI,55,rand()*3,.18)
   person(i%2?158:161,-163+i*11,i%2?0:PI,236,rand()*5,.1)
   person(i%2?-155:-159,-168+i*11,i%2?0:PI,232,rand()*5,.1)
  }
@@ -125,7 +125,27 @@ export function campusLife(scene,cam,soft,cube,seed){
   }
  }
  function birds(t){
-  for(let i=0;i<8;i++){
+  // A pair of swans follows the open water, keeping clear of the duck loop.
+  for(let i=0;i<2;i++){
+   const a=t*.079+i*.41,x=-125+6.6*cos(a),z=215.3+1.68*sin(a)+i*.52
+   if(!at(x,.23,z,atan2(-6.6*sin(a),1.68*cos(a)),1.08,215))continue
+   let c=i?0x292a33:0xfffcf3,feather=i?0x403e48:0xede8d7
+   ball(0,.164,0,.244,.203,.56,c)
+   for(let b of [-1,1]){
+    for(let j=0;j<4;j++)ball(b*(.146+.014*j),.306-.035*j,-.115-.032*j,.084,.11,.412-.023*j,feather,.22+j*.038)
+    for(let j=0;j<5;j++)ball(b*(.268+.119*j),.004,-.43-.28*j,.015,.005,.139,0x96b0a8,0,-b*.39)
+   }
+   const neck=u=>[.26+.67*u+.034*sin(u*PI),.344+.098*sin(6.5*u+.36)+.1*u+.05*sin(t*1.26+i)*u]
+   for(let j=0;j<14;j++){
+    let [y,v]=neck(j/14),[Y,V]=neck((j+1)/14),r=.086-.029*sin(j*PI/14)
+    link(0,y,v,0,Y,V,r,c);ball(0,y,v,r,r,r,c)
+   }
+   const [y,v]=neck(1)
+   ball(0,y,v,.093,.1,.145,c)
+   ball(0,y-.048,v+.179,.048,.039,.107,i?0xd04639:0xe58e39,.28)
+   for(let b of [-1,1])ball(.081*b,y+.018,v+.055,.014,.016,.014,0x161518)
+  }
+  for(let i=0;i<5;i++){
    let a=t*.084+i*.31,r=4+i*.46
    if(!at(-125+r*cos(a),.25,222+4*sin(a)+i*.52,atan2(-r*sin(a),4*cos(a)),.85+i%3*.14,215))continue
    ball(0,.071,0,.145,.112,.291,i%3?0xf9f3df:0x86634e)

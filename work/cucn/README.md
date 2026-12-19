@@ -1,10 +1,10 @@
 # 云游南传 · 方山主校区与弘景大道
 
-[进入林荫道](https://movie.jszzbinfo.cn/cucn/) · [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night) · [城市远景](https://movie.jszzbinfo.cn/cucn/?view=20) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html)
+[进入林荫道](https://movie.jszzbinfo.cn/cucn/) · [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night) · [城市远景](https://movie.jszzbinfo.cn/cucn/?view=20) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html) · [下载同机位对照页](../../outputs/CUCN-compare.html)
 
 [![林荫道](arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
-从图书馆前的大草坪开始，沿长椅旁的小路走，再到 A4 湖看水面倒影和游鸭。「街景」在公交站旁，「弘景大道」从车道上方看向钟塔和沿街楼群。「城市远景」从方山方向回望校园。
+从图书馆前的大草坪开始，沿长椅旁的小路走，再到 A4 湖看水面倒影、黑白天鹅和游鸭。「街景」在公交站旁，「弘景大道」从车道上方看向钟塔和沿街楼群。「城市远景」从方山方向回望校园。
 
 单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 21 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。顶部可切换晴日、落日和夜景。
 
@@ -13,6 +13,8 @@
 ## 实景参考与精度
 
 本作品为南京传媒学院方山主校区的非官方三维漫游。依据[摄影学院全景与航测图](https://zsb.cucn.edu.cn/home/hotshot/info/id/376/catId/11.html)、[校方 2022 年简章中的校园实拍](https://zsb.cucn.edu.cn/uploads/ueditor/file/20220630/2022%E6%99%AE%E9%80%9A%E7%B1%BB%E6%8B%9B%E7%94%9F%E7%AE%80%E7%AB%A0.pdf#page=10)、[2024 年简章](https://zsb.cucn.edu.cn/uploads/ueditor/file/20240622/1719026286629592.pdf#page=14)及[校园航拍公开预览](https://stock.xinpianchang.com/footage/details/F2euyW2wcxVcEK.html)调整外观与空间关系。以上照片和视频只作观察参考，未打包。
+
+本次另对照了[一号门实拍](https://commons.wikimedia.org/wiki/File:南京传媒学院校门.jpg)、[图书馆与林荫道](https://www.sohu.com/a/788734633_121124352)、[草坪、柱廊与露天剧场](https://www.sohu.com/a/389135736_525733)、[湖畔与生活区](https://www.sohu.com/a/626764273_121124352)。不同年份的照片只用于辨认稳定的建筑和景观特征。校门以更名后的照片为准，湖面水鸟为动画示意。
 
 以学校室外及周边环境为范围，部分楼高、门窗、植被、道路宽度、新旧区域和山体坡度由作者估算。周边楼群参考住宅区的分布，楼体及商铺为程序生成。人、动物、公交车、站台位置与交通节奏均为虚构演示。未测绘室内，不能用于导航、工程测量或判断实时路况。
 
