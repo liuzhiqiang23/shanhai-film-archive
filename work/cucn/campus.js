@@ -620,7 +620,11 @@ function pose(i){
   r=0
   for(let p of points){p.sub(new V(x,0,z));r=max(r,p.dot(back)+max(abs(p.dot(right))/(.91*asp),abs(p.dot(up))/(innerHeight<540?.74:.81))/Math.tan(cam.fov*PI/360))}
   r*=.96
- }else r*=max(1,.84/asp)
+ }else{
+  const portrait=[3,5,7].includes(i)
+  r*=max(1,min(portrait?1.3:2.2,.84/asp))
+  if(asp<.7&&i===5)e=.22
+ }
  return {v:new V(x,y,z),r,a,e}
 }
 function put({v,r,a,e}){ctrl.target.copy(v);cam.position.copy(v).add(new V(sin(a)*cos(e),sin(e),cos(a)*cos(e)).multiplyScalar(r));cam.lookAt(v);cam.updateMatrixWorld()}
@@ -645,7 +649,7 @@ function label(){
  for(let [i,b] of badges){
   const [name,x,,z,,,,h]=views[i],p=new V(x,h,z).project(cam)
   const X=(1+p.x)*innerWidth*.5,Y=(1-p.y)*innerHeight*.5-(innerHeight<530?26:35),w=22+name.length*13
-  let hide=!pins||p.z>1||p.z<0||X<w/2+5||X>innerWidth-w/2-9||Y<(innerHeight<520?66:104)||Y>innerHeight-99||i===current&&zoom<400||zoom>750&&(![2,4,5,6,8,12,11,3].includes(i)||thin&&[3,11].includes(i))||zoom<200||zoom>700&&thin&&i===5||X>innerWidth-94&&abs(Y-innerHeight*.5)<174||rects.some(([u,v,k])=>abs(X-u)<(w+k)*.5+12&&abs(Y-v)<46)
+  let hide=!pins||thin&&current!==0&&!dragged||p.z>1||p.z<0||X<w/2+5||X>innerWidth-w/2-9||Y<(innerHeight<520?66:104)||Y>innerHeight-99||i===current&&zoom<400||zoom>750&&(![2,4,5,6,8,12,11,3].includes(i)||thin&&[3,11].includes(i))||zoom<200||zoom>700&&thin&&i===5||X>innerWidth-94&&abs(Y-innerHeight*.5)<174||rects.some(([u,v,k])=>abs(X-u)<(w+k)*.5+12&&abs(Y-v)<46)
   b.hidden=hide;if(hide)continue
   rects.push([X,Y,w]);b.style.transform='translate('+round(X)+'px,'+round(Y)+'px) translate(-50%,-50%)';b.classList.toggle('on',i===current)
  }
