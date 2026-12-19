@@ -19,9 +19,9 @@
 
 ## 互动场景
 
-[![云游南传](work/cucn/overview.jpg)](https://movie.jszzbinfo.cn/cucn/)
+[![云游南传](work/cucn/arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
-**[云游南传 · 南京传媒学院方山主校区](https://movie.jszzbinfo.cn/cucn/)**　从一号门出发，沿大草坪看向图书馆，再去 A4 湖和钟塔。非官方室外三维场景，可手动浏览或自动巡游，支持三种时段。
+**[云游南传 · 南京传媒学院方山主校区](https://movie.jszzbinfo.cn/cucn/)**　沿林荫道走到长椅边，看学生和小猫，再到 [A4 湖](https://movie.jszzbinfo.cn/cucn/?view=17) 看鸭群，或切换到 [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night)。共 21 个视角，支持手动浏览和自动巡游。
 
 [手机访问二维码](work/cucn/CUCN-QR.png) · [离线网页](outputs/CUCN.html) · [源码及资料说明](work/cucn)
 

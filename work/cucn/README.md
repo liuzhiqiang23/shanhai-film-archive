@@ -1,22 +1,32 @@
-# 云游南传 · 南京传媒学院方山主校区
+# 云游南传 · 方山主校区与弘景大道
 
-[在线漫游](https://movie.jszzbinfo.cn/cucn/) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html)
+[进入林荫道](https://movie.jszzbinfo.cn/cucn/) · [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night) · [城市远景](https://movie.jszzbinfo.cn/cucn/?view=20) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html)
 
-[![从弘景大道方向俯瞰校园](overview.jpg)](https://movie.jszzbinfo.cn/cucn/)
+[![林荫道](arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
-点选一号门，沿大草坪看向图书馆。切到 A4 湖能看到湖对岸的实验楼。还可以从学生活动中心上空飞进内院看钟塔。选「自动巡游」依次浏览全景和 14 处地点。顶部可切换晴日、落日和夜景。
+从图书馆前的大草坪开始，沿长椅旁的小路走，再到 A4 湖看水面倒影和游鸭。「街景」在公交站旁，「弘景大道」从车道上方看向钟塔和沿街楼群。「城市远景」从方山方向回望校园。
 
-单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。手机上横滑底部地点栏可查看更多。离线使用请先下载完整的 CUCN.html，再用支持 WebGL 2 的浏览器打开。部分设备可能不支持湖面反射或全屏。
+单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 21 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。顶部可切换晴日、落日和夜景。
 
-## 建模依据与精度
+[![校园和弘景大道](avenue.jpg)](https://movie.jszzbinfo.cn/cucn/?view=18)
 
-这是弘景大道 3666 号方山主校区的非官方室外三维作品。参照[校方全景和航测图](https://zsb.cucn.edu.cn/home/hotshot/info/id/376/catId/11.html)及[校方 2024 年招生简章的校园照片](https://zsb.cucn.edu.cn/uploads/ueditor/file/20240622/1719026286629592.pdf#page=14)重建。参考照片未打包。各期资料年代不同，建筑外形、层高、南部部分楼群、道路宽度、植被和周边山体市景有艺术估算。未建室内，不能用于测绘或导航。
+## 实景参考与精度
 
-平面参考 [OpenStreetMap 校园范围](https://www.openstreetmap.org/way/92626953)。[plan.json](plan.json) 是本作品使用的衍生数据库，© OpenStreetMap 贡献者，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 共享，详见[版权声明](https://www.openstreetmap.org/copyright)。以 118.884°E、31.887°N 为局部原点，向东、向南的角度差分别乘 94550、110900 近似换算为米，再将平面坐标转到草坪轴线方向。edge 为范围，lake 和 lotus 为两片水面，roads 为估算宽度与路径，footprints 为部分建筑的轮廓参考。三维建筑在 campus.js 中按分区构建。
+本作品为南京传媒学院方山主校区的非官方三维漫游。依据[摄影学院全景与航测图](https://zsb.cucn.edu.cn/home/hotshot/info/id/376/catId/11.html)、[校方 2022 年简章中的校园实拍](https://zsb.cucn.edu.cn/uploads/ueditor/file/20220630/2022%E6%99%AE%E9%80%9A%E7%B1%BB%E6%8B%9B%E7%94%9F%E7%AE%80%E7%AB%A0.pdf#page=10)、[2024 年简章](https://zsb.cucn.edu.cn/uploads/ueditor/file/20240622/1719026286629592.pdf#page=14)及[校园航拍公开预览](https://stock.xinpianchang.com/footage/details/F2euyW2wcxVcEK.html)调整外观与空间关系。以上照片和视频只作观察参考，未打包。
 
-## 本地构建
+以学校室外及周边环境为范围，部分楼高、门窗、植被、道路宽度、新旧区域和山体坡度由作者估算。周边楼群参考住宅区的分布，楼体及商铺为程序生成。人、动物、公交车、站台位置与交通节奏均为虚构演示。未测绘室内，不能用于导航、工程测量或判断实时路况。
 
-使用 Node.js 和已安装的 Chrome。在本目录运行以下命令。构建器将 Three.js、许可声明、平面数据及场景打包到一个 HTML 文件，无需在线获取第三方脚本。
+## 数据、模型和授权
+
+[校园边界](https://www.openstreetmap.org/way/92626953)和周边地理数据 © OpenStreetMap 贡献者。[plan.json](plan.json) 和 [districts.json](districts.json) 为本场景使用的衍生数据库，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 共享，详见[版权声明](https://www.openstreetmap.org/copyright)。以 118.884°E、31.887°N 为局部原点，向东、向南的角度差分别乘 94550、110900 近似换算为米，再将平面坐标旋转至草坪轴线方向。场景说明框内亦可下载数据。
+
+近景人物取自 [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740) 的 Mei、Ethan、Hannah 和 Leo，原始角色与动作来自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)。保留原装服饰、行走和待机动作，精简网格与贴图，按步幅匹配行进距离，运行时调整坐姿并绘制投影。详见 [MIT 授权说明](actors/NOTICE.txt)。网页内含上述许可及 Three.js 许可。
+
+材质与天空使用 [Poly Haven CC0 资源](https://polyhaven.com/license)，已转换为适用网页的 WebP。[沥青](https://polyhaven.com/a/asphalt_02) · [红砖](https://polyhaven.com/a/red_brick_03) · [草地](https://polyhaven.com/a/grass_ground) · [混凝土铺装](https://polyhaven.com/a/concrete_pavement) · [云天](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+
+## 构建与测试
+
+下载完整的 CUCN.html 后，可在支持 WebGL 2 和 WebP 的浏览器离线打开。使用 Node.js 及本机 Chrome 可以从本目录构建及测试。
 
 ```sh
 npm install --no-save three@0.187.0 esbuild@0.28.1 playwright-core@1.66.0
@@ -25,4 +35,4 @@ node qa.cjs
 node qa.cjs phone
 ```
 
-测试截图保存在 temp 目录。加上 live 参数会检查线上版本。手机测试模拟触摸和视口尺寸，实际帧率取决于设备。
+campus.js 负责建模、灯光、反射和相机，life.js 控制交通、动物和人群，actors.js 驱动近景骨骼。构建器将所需文件嵌入 HTML。测试截图保存在 temp，增加 live 参数会检查线上版本。手机测试模拟触控及横竖屏，实际帧率取决于设备。

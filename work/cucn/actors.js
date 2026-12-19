@@ -1,0 +1,168 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import hannah from './actors/hannah.glb'
+import mei from './actors/mei.glb'
+import ethan from './actors/ethan.glb'
+import leo from './actors/leo.glb'
+
+const V=T.Vector3,Q=T.Quaternion,loader=new GLTFLoader()
+function aim(b,child,goal){
+ b.updateWorldMatrix(true,false)
+ const p=b.getWorldPosition(new V()),start=child.getWorldPosition(new V()).sub(p).normalize()
+ const q=new Q().setFromUnitVectors(start,goal.clone().sub(p).normalize())
+ b.quaternion.copy(b.parent.getWorldQuaternion(new Q()).invert().multiply(q).multiply(b.getWorldQuaternion(new Q())))
+ b.updateWorldMatrix(false,true)
+}
+async function load(src){
+ const str=atob(src.slice(src.indexOf(',')+1)),bytes=new Uint8Array(str.length)
+ for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i)
+ let {scene,animations}=await loader.parseAsync(bytes.buffer,'')
+ const walk=animations.find(c=>c.name==='Walk'),idle=animations.find(c=>c.name==='Idle')
+ let stride=1.32
+ for(let clip of [walk,idle]){
+  let hips=clip.tracks.find(v=>v.name.endsWith('Hips.position'))
+  let v=hips.values,l=v.length
+  if(clip===walk){
+   stride=v[l-1]-v[2]
+   let dx=v[l-3]-v[0],x=v[0],z=v[2]
+   for(let i=0;i<l;i+=3){
+    let p=hips.times[i/3]/walk.duration
+    v[i]-=x+dx*p;v[i+2]-=z+stride*p
+   }
+  }
+ }
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  o.frustumCulled=false;o.receiveShadow=true
+  let m=o.material
+  if(m.name.endsWith('opacity')){m.alphaTest=.34;m.transparent=false;m.depthWrite=true}
+  m.roughness=.84
+ })
+ return {scene,walk,idle,stride}
+}
+function actor(data,id){
+ const root=clone(data.scene),mixer=new T.AnimationMixer(root)
+ const bone=name=>root.getObjectByName('mixamorig'+name)
+ const pelvis=bone('Hips'),spine=bone('Spine2'),neck=bone('Neck')
+ const tint=[0xfff8e9,0xb6cfed,0xeab7ac,0x9cc8b1,0xf0ddb0,0xcfcedc][id%6]
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  o.material=o.material.clone()
+  if(o.name.startsWith('Outfit'))o.material.color.set(tint).multiplyScalar(1.27)
+ })
+ const frame=new T.Group()
+ frame.add(root)
+ const walk=mixer.clipAction(data.walk),idle=mixer.clipAction(data.idle)
+ const limbs=['Left','Right'].map((side,i)=>({
+  upper:bone(side+'UpLeg'),shin:bone(side+'Leg'),foot:bone(side+'Foot'),toe:bone(side+'ToeBase'),
+  arm:bone(side+'Arm'),elbow:bone(side+'ForeArm'),hand:bone(side+'Hand'),s:i===0?1:-1
+ }))
+  // Draw a single translucent footprint from the moving joints, avoiding repeated dark blending at elbows.
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=160
+ const g=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
+ map.generateMipmaps=false;map.minFilter=T.LinearFilter
+ const drop=new T.Mesh(new T.PlaneGeometry(5.2,5.2),new T.MeshBasicMaterial({map,color:0x16243a,transparent:true,opacity:.33,depthWrite:false}))
+ drop.rotation.x=-Math.PI/2
+ frame.add(drop)
+ const torso=bone('Spine'),head=bone('Head')
+ function groundShade(a,light,distance){
+  drop.visible=distance<28&&light!==2
+  if(!drop.visible)return
+  let dx=light?1.52:.62,dz=light?-1.24:.5
+  let u=dx*Math.cos(a)-dz*Math.sin(a),v=dx*Math.sin(a)+dz*Math.cos(a)
+  frame.updateMatrixWorld(true)
+  let back=frame.matrixWorld.clone().invert()
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,160,160)
+  g.setTransform(30,0,0,30,80+u*22,80+v*22)
+  g.lineCap='round';g.strokeStyle='#fff'
+  function plot(b){
+   const w=b.getWorldPosition(new V()).applyMatrix4(back)
+   return [w.x-w.y*u,w.z-w.y*v]
+  }
+  function path(b,c,r){g.lineWidth=r;g.beginPath();g.moveTo(...plot(b));g.lineTo(...plot(c));g.stroke()}
+  path(pelvis,spine,.356);path(spine,neck,.265);path(neck,head,.193)
+  let [x,z]=plot(head);g.lineWidth=.209;g.beginPath();g.moveTo(x,z);g.lineTo(x-u*.153,z-v*.153);g.stroke()
+  for(let b of limbs){
+   path(b.upper,b.shin,.144);path(b.shin,b.foot,.114);path(b.foot,b.toe,.104)
+   path(b.arm,b.elbow,.107);path(b.elbow,b.hand,.084)
+  }
+  drop.position.set(-u*.733,.01,-v*.733)
+  map.needsUpdate=true
+ }
+
+ const pack=new T.Group(),fabric=new T.MeshStandardMaterial({color:[0x24384b,0x714539,0x39382e,0x585368][id%4],roughness:.92})
+ function pocket(w,h,d,y,z,r,m){let o=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,r),m);o.position.set(0,y,z);pack.add(o)}
+ pocket(.297,.404,.158,0,-.182,.063,fabric)
+ pocket(.249,.17,.082,-.079,-.251,.034,fabric)
+ pocket(.185,.007,.009,-.028,-.293,.002,new T.MeshStandardMaterial({color:0xb39579}))
+ for(let a of [-1,1]){
+  let path=new T.CatmullRomCurve3([[.079,.18,-.136],[.115,.237,-.036],[.14,.22,.087],[.147,.111,.163],[.157,-.054,.135],[.169,-.146,-.035],[.125,-.147,-.179]].map(([x,y,z])=>new V(a*x,y,z)))
+  pack.add(new T.Mesh(new T.TubeGeometry(path,22,.016,6,false),fabric))
+ }
+ frame.add(pack)
+ let last=null
+ function pose(x,y,z,a,h,p,t,light,distance){
+  let step=p.span?walk:idle
+  if(last!==step){mixer.stopAllAction();step.reset().play();last=step}
+  step.time=(p.span?t*p.pace/(data.stride*h)+p.phase:t/data.idle.duration+p.phase)%1*step.getClip().duration
+  mixer.update(0)
+  // Solve in character space before applying the path's world transform.
+  frame.position.set(0,0,0);frame.rotation.set(0,0,0);frame.scale.setScalar(1);root.position.set(0,0,0)
+  frame.updateMatrixWorld(true)
+  if(p.sit){
+   pelvis.position.set(0,.534/h,.044)
+   spine.rotateZ(.065);neck.rotateZ(.065)
+   root.updateMatrixWorld(true)
+   for(const b of limbs){
+    let s=Math.sign(b.upper.getWorldPosition(new V()).x)
+    aim(b.upper,b.shin,new V(.126*s,.517/h,.458))
+    aim(b.shin,b.foot,new V(.135*s,.104,.49))
+    let tip=b.foot.getWorldPosition(new V()).add(new V(0,-.05,.166))
+    aim(b.foot,b.toe,tip)
+    aim(b.arm,b.elbow,new V(.233*s,.688/h,.211))
+    aim(b.elbow,b.hand,new V(.109*s,.645/h,.446))
+   }
+  }
+  let low=1
+  for(let b of limbs){
+   low=Math.min(low,b.foot.getWorldPosition(new V()).y-.085,b.toe.getWorldPosition(new V()).y-.038)
+  }
+  root.position.y=T.MathUtils.clamp(-low,-.072,.087)
+  pack.visible=p.pack&&!p.sit&&p.span>0
+  if(pack.visible){
+   pack.position.copy(spine.getWorldPosition(new V()))
+   pack.position.z-=.053;pack.position.y-=.022;pack.rotation.set(.088,.05*Math.sin(t*5),0)
+  }
+  groundShade(a,light,distance)
+  frame.scale.setScalar(h);frame.position.set(x,y+.008,z);frame.rotation.y=a;frame.visible=true
+  frame.updateMatrixWorld(true)
+ }
+ return {frame,pose}
+}
+export function students(scene,cam){
+ const pools=[],src=[mei,ethan,hannah,leo]
+ let used=0
+ Promise.all(src.map(load)).then(models=>{
+  models.forEach(data=>pools.push({data,actors:[],count:0}))
+  document.querySelector('canvas').dataset.actors='ready'
+ }).catch(e=>console.error(e))
+ return {
+  begin(){used=0;for(let pool of pools){pool.count=0;for(let a of pool.actors)a.frame.visible=false}},
+  draw(p,x,y,z,a,h,t,light){
+   if(!pools.length||used>=26)return false
+   const d=(cam.position.x-x)**2+(cam.position.z-z)**2+(cam.position.y-y)**2
+   if(d>54*54||d<.57)return false
+   let pool=pools[(p.serial+Math.floor(p.serial/5))%pools.length],i=pool.count++
+   if(!pool.actors[i]){
+    let item=actor(pool.data,i+pool.actors.length*2+1)
+    pool.actors.push(item);scene.add(item.frame)
+   }
+   pool.actors[i].pose(x,y,z,a,h,p,t,light,Math.sqrt(d))
+   used++
+   return true
+  }
+ }
+}
