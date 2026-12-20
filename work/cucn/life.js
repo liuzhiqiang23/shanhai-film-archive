@@ -14,7 +14,7 @@ export function campusLife(scene,cam,soft,cube,seed){
   o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);batches.push(o);return o
  }
  const beams=shade.clone();beams.blending=T.AdditiveBlending;beams.opacity=.48;beams.color.set(0xffe2a9)
- const lights=group(new T.PlaneGeometry(),256,beams)
+ const lights=group(new T.PlaneGeometry(),320,beams)
  const ears=group(new T.ConeGeometry(1,1,8),18)
  const panel=group(new RoundedBoxGeometry(1,1,1,1,.116),620)
  const ell=group(bulb,8000),rect=group(cube,5000),tube=group(shaft,4000),wheel=group(drum,2200),led=group(cube,1800,glow),ao=group(new T.PlaneGeometry(),800,shade)
@@ -59,18 +59,24 @@ export function campusLife(scene,cam,soft,cube,seed){
   person(-279+rand()*29,262+i*2.3,rand()*tw,0,rand()*6,.18)
   person(-191+i*24,311+rand()*2,i%2?PI/2:-PI/2,388,rand()*4,.16)
   person(i%2?57.5:70.5,260+i*3.4+rand()*.83,i%2?0:PI,55,rand()*3,.18)
-  person(i%2?158:161,-163+i*11,i%2?0:PI,236,rand()*5,.1)
-  person(i%2?-155:-159,-168+i*11,i%2?0:PI,232,rand()*5,.1)
+  person(i%2?165.05:165.8,-163+i*11,i%2?0:PI,236,rand()*5,.1)
+  person(i%2?-162.05:-162.82,-168+i*11,i%2?0:PI,232,rand()*5,.1)
  }
  for(let i=0;i<10;i++)person(-12+rand()*21,-181+rand()*15,rand()*tw,0,rand()*5,.21)
  for(let i=0;i<36;i++)person(328.25+1.21*(i%2),-616+i*35,i%2?0:PI,1240,rand()*3,.19)
  for(let i=0;i<7;i++)person(279.11,199.74+i*1.73,PI/2+.4*sin(i),0,i*.5,.27)
+ for(let i=0;i<14;i++){
+  const k=i%2
+  person(50.58+k*.75,-42+i*8.19,k?PI:0,112,i*.29,.068)
+  person(77.41-k*.74,125+i*7.14,k?0:PI,101,i*.25,.068)
+ }
  function human(p,t,light){
   let {x,z,angle:a,span:L,phase:k,y,sit,h,pace,coat,hair,skin,pants,bag}=p
   let dist=L?t*pace:0
   x+=dist*sin(a);z+=dist*cos(a)
   if(L&&abs(sin(a))>.9)x=((x+L*.5+6)%L+L)%L-L*.5-6
-  if(L&&abs(sin(a))<.1){let b=L===55?260:L===1240?-620:-167;z=((z-b)%L+L)%L+b}
+  if(L&&abs(sin(a))<.1){let b=L===112?-43:L===101?129:L===55?260:L===1240?-620:-167;z=((z-b)%L+L)%L+b}
+  if(L===1240&&[-410,-179,42,383].some(c=>abs(z-c)<6))y=.15
   if(!at(x,y,z,a,h))return
   let u=L?tw*(t*pace/(1.38*h)+k):0,wig=sin(t*1.42+k*13)
   let hip=sit?.536/h:.916+(L?-.026*cos(u*2):.005*wig),lean=sit?.085:.025,twist=L?.05*sin(u):wig*.017
@@ -198,7 +204,7 @@ export function campusLife(scene,cam,soft,cube,seed){
  function wiggle(t){return sin(t*7)}
  const colors=[0xf3f1eb,0x21313d,0xc2c9cb,0x354b66,0xa74732,0xd9e5df,0xf5eddc]
  function car(x,z,a,c,bus,night){
-  if(!at(x,.134,z,a,1,2300))return
+  if(!at(x,x>310?.117:x<270?.109:.104,z,a,1,2300))return
   let l=bus?10.2:4.51,w=bus?2.53:1.89
   shadow(0,0,w*1.68,l*1.24)
   shape(panel,0,.685,0,w,.806,l,c)
@@ -258,7 +264,12 @@ export function campusLife(scene,cam,soft,cube,seed){
    const z=s*((slot*72+(outer?34:0)+sin(i*3.86)*13+t*(outer?10.4:13.2))%1512-756)
    car(292-s*(outer?8.09:3.49),z,s>0?0:PI,bus?0x277970:colors[i%7],bus,light)
   }
-  for(let i=0;i<12;i++)if(i<4||i>7)car(259,266.7+i*3.83,PI/2,colors[(i*3)%7],false,light)
+  for(let i=0;i<20;i++){
+   const s=i%2?1:-1,z=s*((Math.floor(i/2)*140+sin(i)*32+t*6.7)%1400-700)-50
+   car(317-s*1.8,z,s>0?0:PI,colors[(i+2)%7],false,light)
+  }
+  for(let i=0;i<18;i++)if(i%5===0||i%7===1||i===16)car(249.95,265.05+i*2.7,PI/2,colors[(i*3)%7],false,light)
+  for(let i of [0,2,3,5,6,9,11,12,15,16,17])car(266.06,265.05+i*2.7,-PI/2,colors[(i+2)%7],false,light)
   car(280.85,206,0,0x408888,true,light)
   for(let o of batches)if(o.count){
    for(let attribute of [o.instanceMatrix,o.instanceColor]){

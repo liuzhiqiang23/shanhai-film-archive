@@ -6,15 +6,23 @@
 
 从图书馆前的大草坪开始，沿长椅旁的小路走，再到 A4 湖看水面倒影、黑白天鹅和游鸭。「街景」在公交站旁，「弘景大道」从车道上方看向钟塔和沿街楼群。「城市远景」从方山方向回望校园。
 
-单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 21 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。顶部可切换晴日、落日和夜景。
+单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 24 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。顶部可切换晴日、落日和夜景。
 
 [![校园和弘景大道](avenue.jpg)](https://movie.jszzbinfo.cn/cucn/?view=18)
+
+## 校园路网
+
+[![校园路网俯视图](roads.jpg)](https://movie.jszzbinfo.cn/cucn/?view=21)
+
+从[校园路网](https://movie.jszzbinfo.cn/cucn/?view=21)俯看，主路沿大草坪、图书馆和宿舍群外围布置，浅色步道通到楼前。两个环岛串联教学区与生活区。点击[花园环岛](https://movie.jszzbinfo.cn/cucn/?view=22)近看花坛和雕塑，再沿弘景大道到[街心公园](https://movie.jszzbinfo.cn/cucn/?view=23&time=sunset)看落日。手机竖屏时，路网视角会把工具栏移到上方。
+
+本次沿用原有校园模型，重新设计了道路、建筑退距、绿化和街区。路网和环岛按漫游体验布置，未经现场测绘。下载[八组新旧视角对比](../../outputs/CUCN-compare.html)，在浏览器中拖动滑块即可查看差异。
 
 ## 实景参考与精度
 
 本作品为南京传媒学院方山主校区的非官方三维漫游。依据[摄影学院全景与航测图](https://zsb.cucn.edu.cn/home/hotshot/info/id/376/catId/11.html)、[校方 2022 年简章中的校园实拍](https://zsb.cucn.edu.cn/uploads/ueditor/file/20220630/2022%E6%99%AE%E9%80%9A%E7%B1%BB%E6%8B%9B%E7%94%9F%E7%AE%80%E7%AB%A0.pdf#page=10)、[2024 年简章](https://zsb.cucn.edu.cn/uploads/ueditor/file/20240622/1719026286629592.pdf#page=14)及[校园航拍公开预览](https://stock.xinpianchang.com/footage/details/F2euyW2wcxVcEK.html)调整外观与空间关系。以上照片和视频只作观察参考，未打包。
 
-本次另对照了[一号门实拍](https://commons.wikimedia.org/wiki/File:南京传媒学院校门.jpg)、[图书馆与林荫道](https://www.sohu.com/a/788734633_121124352)、[草坪、柱廊与露天剧场](https://www.sohu.com/a/389135736_525733)、[湖畔与生活区](https://www.sohu.com/a/626764273_121124352)。不同年份的照片只用于辨认稳定的建筑和景观特征。校门以更名后的照片为准，湖面水鸟为动画示意。
+上一版另对照了[一号门实拍](https://commons.wikimedia.org/wiki/File:南京传媒学院校门.jpg)、[图书馆与林荫道](https://www.sohu.com/a/788734633_121124352)、[草坪、柱廊与露天剧场](https://www.sohu.com/a/389135736_525733)、[湖畔与生活区](https://www.sohu.com/a/626764273_121124352)。不同年份的照片只用于辨认稳定的建筑和景观特征。校门以更名后的照片为准，湖面水鸟为动画示意。
 
 以学校室外及周边环境为范围，部分楼高、门窗、植被、道路宽度、新旧区域和山体坡度由作者估算。周边楼群参考住宅区的分布，楼体及商铺为程序生成。人、动物、公交车、站台位置与交通节奏均为虚构演示。未测绘室内，不能用于导航、工程测量或判断实时路况。
 
@@ -33,8 +41,11 @@
 ```sh
 npm install --no-save three@0.187.0 esbuild@0.28.1 playwright-core@1.66.0
 node build.cjs
+node check-roads.cjs --curbs
 node qa.cjs
 node qa.cjs phone
 ```
 
-campus.js 负责建模、灯光、反射和相机，life.js 控制交通、动物和人群，actors.js 驱动近景骨骼。构建器将所需文件嵌入 HTML。测试截图保存在 temp，增加 live 参数会检查线上版本。手机测试模拟触控及横竖屏，实际帧率取决于设备。
+routes.js 绘制校内路网，avenue.js 布置弘景大道，exterior.js 构建外围街区与公园。campus.js 负责建模、灯光、反射和相机，life.js 控制交通、动物和人群，actors.js 驱动近景骨骼。构建器将所需文件嵌入 HTML。测试截图保存在 temp，增加 live 参数会检查线上版本。手机测试模拟触控及横竖屏，实际帧率取决于设备。
+
+check-roads.cjs 从离线渲染场景读取路面、建筑、墙体、树干、绿篱及路边设施。加上 --curbs 后还会检查路缘，把分隔带内的绿化和设在人行道边缘的灯杆等按用途区分。脚本分别检查车道中心线和包含步道的全路网是否连通。它不模拟车辆或行人的动态碰撞。
