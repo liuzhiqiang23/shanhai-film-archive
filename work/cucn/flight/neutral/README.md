@@ -14,3 +14,13 @@ python flight/neutral/edit.py
 python flight/neutral/sound.py
 python flight/neutral/edit.py mux
 ```
+
+## 全程配乐版
+
+音乐参考[《金陵质感》](https://v.douyin.com/77gMzLYGw1Q/)，原声署名 G Anderson。保留环境声，配乐按乐句循环，在水声、鸟鸣、钟声与雨声处自动降低音量。仓库不单独分发原声。复现时需自行提供相应的 48 kHz 浮点立体声音频 temp/neutral/music.wav。运行上述渲染和环境声脚本后执行以下命令。
+
+```powershell
+python flight/neutral/music_edit.py
+python flight/neutral/mix.py
+python flight/neutral/music_edit.py mux
+```
