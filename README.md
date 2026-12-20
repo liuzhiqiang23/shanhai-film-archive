@@ -21,9 +21,9 @@
 
 [![云游南传](work/cucn/arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
-**[云游南传 · 南京传媒学院方山主校区](https://movie.jszzbinfo.cn/cucn/)**　沿林荫道走到长椅边，看学生和小猫，再到 [A4 湖](https://movie.jszzbinfo.cn/cucn/?view=17) 看鸭群，或切换到 [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night)。从[校园路网](https://movie.jszzbinfo.cn/cucn/?view=21)到校外街区共 31 个视角，可看[雨天礼让行人](https://movie.jszzbinfo.cn/cucn/?view=25&weather=rain&time=sunset&v=5)、[雪中林荫道](https://movie.jszzbinfo.cn/cucn/?view=15&weather=snow&v=5)与[南苑街雨夜](https://movie.jszzbinfo.cn/cucn/?view=30&weather=rain&time=night&v=5)。
+**[云游南传 · 南京传媒学院方山主校区](https://movie.jszzbinfo.cn/cucn/)**　沿林荫道走到长椅边，看学生和小猫，再到 [A4 湖](https://movie.jszzbinfo.cn/cucn/?view=17) 看鸭群，或切换到 [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night)。在[红砖长阶](https://movie.jszzbinfo.cn/cucn/?view=31&time=sunset&v=6)近看图书馆的外墙和玻璃。从[校园路网](https://movie.jszzbinfo.cn/cucn/?view=21)到校外街区共 32 个视角，可看[雨天礼让行人](https://movie.jszzbinfo.cn/cucn/?view=25&weather=rain&time=sunset&v=6)、[雪中林荫道](https://movie.jszzbinfo.cn/cucn/?view=15&weather=snow&v=6)与[南苑街雨夜](https://movie.jszzbinfo.cn/cucn/?view=30&weather=rain&time=night&v=6)。
 
-[手机访问二维码](work/cucn/CUCN-QR.png) · [离线网页](outputs/CUCN.html) · [新旧路网对照](outputs/CUCN-compare.html) · [源码及资料说明](work/cucn)
+[手机访问二维码](work/cucn/CUCN-QR.png) · [离线网页](outputs/CUCN.html) · [材质与光影对照](outputs/CUCN-materials.html) · [新旧路网对照](outputs/CUCN-compare.html) · [源码及资料说明](work/cucn)
 
 [![翠曜星仪](work/jade-stage/stage.jpg)](https://movie.jszzbinfo.cn/jade-stage/)
 

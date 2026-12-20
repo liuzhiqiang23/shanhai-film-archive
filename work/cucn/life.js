@@ -3,7 +3,7 @@ import {students} from './actors.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 // Dynamic meshes share buffers. Local +Z is the direction of travel.
-export function campusLife(scene,cam,soft,cube,seed){
+export function campusLife(scene,cam,soft,cube,seed,clouds,dusk,climate){
  const {sin,cos,PI,abs,sqrt,atan2}=Math,tw=2*PI,rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const pick=a=>a[Math.floor(rand()*a.length)]
  const mat=new T.MeshLambertMaterial(),glow=new T.MeshBasicMaterial(),shade=soft.clone()
@@ -56,9 +56,27 @@ export function campusLife(scene,cam,soft,cube,seed){
    if(pillar<.0&&side>.72&&p.y>belt&&p.y<1.45)diffuseColor.rgb=vec3(.019,.024,.034);
   `)
  }
+ // The paint and windows share the sky panorama; the reflection changes when a car turns.
+ for(const [m,strength] of [[lacquer,.44],[glazing,.82]]){
+  const first=m.onBeforeCompile
+  m.customProgramCacheKey=()=>m===glazing?'autoGlass':'autoPaint'
+  m.onBeforeCompile=sh=>{
+   first.call(m,sh)
+   Object.assign(sh.uniforms,{autoSky:{value:clouds},sunset:dusk,shower:climate.rain})
+   sh.fragmentShader='uniform sampler2D autoSky; uniform float sunset,shower;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 I=normalize(vViewPosition);
+    vec3 R=inverseTransformDirection(reflect(-I,normal),viewMatrix);
+    vec3 sky=texture2D(autoSky,vec2(.5+atan(R.z,R.x)/6.283,.5+.31831*asin(clamp(R.y,-1.,1.)))).rgb;
+    float gloss=.185+.415*pow(1.-max(0.,dot(normal,I)),3.);
+    vec3 env=mix(vec3(.016,.028,.039),sky*vec3(.73,.84,.94),smoothstep(.08,.3,R.y));
+    outgoingLight+=env*gloss*${strength}*(1.-.839*sunset)*(1.-shower*.32);
+    #include <opaque_fragment>
+   `)
+  }
+ }
  const hull=shell([[-2.26,.753,.356,.859],[-2.18,.887,.294,.964],[-1.78,.933,.275,1.01],[-1.15,.94,.264,1.036],[.47,.935,.269,.978],[1.43,.93,.275,.945],[1.95,.886,.29,.88],[2.192,.847,.321,.79],[2.268,.678,.375,.717]],lacquer)
  const cabin=shell([[-1.86,.807,.84,1.005],[-1.52,.843,.876,1.22],[-1.17,.849,.887,1.439],[-.87,.851,.89,1.524],[.35,.856,.857,1.505],[.49,.85,.86,1.456],[1.26,.798,.867,.954]],glazing)
- const beams=shade.clone();beams.blending=T.AdditiveBlending;beams.opacity=.48;beams.color.set(0xffe2a9)
+ const beams=shade.clone();beams.blending=T.AdditiveBlending;beams.opacity=.48;beams.color.set(0xffe9cc)
  const lights=group(new T.PlaneGeometry(),540,beams)
  const ears=group(new T.ConeGeometry(1,1,8),18)
  const panel=group(new RoundedBoxGeometry(1,1,1,1,.116),1200)
@@ -297,7 +315,7 @@ export function campusLife(scene,cam,soft,cube,seed){
    }
   }
   for(let s of [-1,1]){
-   if(night)shape(lights,s*w*.3,.049,l/2+2.48,2.6,7.1,1,0xffffff,-PI/2)
+   if(night)shape(lights,s*w*.3,.049,l/2+3.82,3.14,10.4,1,0xffffff,-PI/2)
    if(bus)shape(led,s*w*.328,.82,l/2+.018,w*.24,.168,.055,night?0xfffae2:0xb3c2c5)
    else{
     box(s*.641,.713,2.184,.436,.145,.109,0x34424e,0,s*.208)
@@ -349,7 +367,7 @@ export function campusLife(scene,cam,soft,cube,seed){
  const update=(t,light,weather)=>{
   let dt=Math.min(.25,t-last);last=t
   while(dt>1e-8){const ds=Math.min(1/30,dt);sim.step(ds,weather);dt-=ds}
-  beams.opacity=light===2?.52:weather===1?.29:.18;for(let o of batches)o.count=0
+  beams.opacity=light===2?.159:weather===1?.093:.062;for(let o of batches)o.count=0
   signals()
   cast.begin()
   // Reserve detailed rigs for the closest pedestrians, including waiting passengers.

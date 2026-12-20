@@ -7,7 +7,7 @@ export function weatherSystem(scene,cam,renderer,mobile){
  const rain={value:0},snow={value:0},clock={value:0},wet={value:null}
  const project={value:new T.Matrix4()},hasReflection={value:0}
  const common={rain,snow,clock,wet,project,hasReflection}
- let mirror=null,prev=-1
+ let mirror=null,prev=-1,oldPose=new T.Matrix4()
  function update(t,mode,lake){
   rain.value=+(mode===1);snow.value=+(mode===2);clock.value=t
   const enabled=rain.value&&cam.position.y<95&&cam.position.y>.28&&renderer.extensions.has('EXT_color_buffer_float')
@@ -17,12 +17,14 @@ export function weatherSystem(scene,cam,renderer,mobile){
     mirror=new Reflector(new T.PlaneGeometry(1,1),{textureWidth:mobile?384:640,textureHeight:mobile?320:384,multisample:0,clipBias:.00008})
     mirror.rotation.x=-Math.PI/2;mirror.position.y=.207;mirror.updateMatrixWorld()
    }
-   if(t-prev>(mobile?.073:.033)||prev===-1){
+   cam.updateMatrixWorld()
+   const moving=!oldPose.equals(cam.matrixWorld)
+   if((moving&&(!mobile||t-prev>.036))||t-prev>(mobile?.088:.064)||prev===-1){
+    oldPose.copy(cam.matrixWorld)
     const show=lake?.visible
     if(lake)lake.visible=false
     flakes.visible=streaks.visible=false
     wet.value=null
-    cam.updateMatrixWorld()
     mirror.onBeforeRender(renderer,scene,cam)
     project.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirror.matrixWorld.clone().invert())
     wet.value=mirror.getRenderTarget().texture
@@ -56,15 +58,16 @@ export function weatherSystem(scene,cam,renderer,mobile){
     wp=(modelMatrix*wp4).xyz;
     wn=normalize(mat3(modelMatrix)*norm);
    `)
+   const point=sh.fragmentShader.includes("// PART_WEATHER")?"// PART_WEATHER":"#include <color_fragment>"
    sh.fragmentShader=`varying vec3 wp,wn;uniform float rain,snow,clock,hasReflection;
     uniform sampler2D wet;uniform mat4 project;
     float grains(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
-   `+sh.fragmentShader.replace('#include <color_fragment>',`
-    #include <color_fragment>
+   `+sh.fragmentShader.replace(point,`
+    ${point}
     if(rain>.5)diffuseColor.rgb*= ${road?'.47':pave?'.64':'.84'};
     if(snow>.5){
      float patchy=sin(wp.x*.49+sin(wp.z))*.054+.048*sin(wp.z*1.41+wp.x*.76)+.049*grains(floor(wp.xz*18.));
-     float mask=${leaf?'clamp(.43+wn.y*.35+patchy*1.63,.0,1.)':'smoothstep(.15,.62,wn.y+patchy)'};
+     float mask=${leaf?'clamp(.43+wn.y*.32+patchy*1.56,.14,.91)':'smoothstep(.15,.62,wn.y+patchy)'};
      ${road?`float lane=abs(wp.x-292.);
       float tire=min(abs(abs(lane-3.49)-.78),abs(abs(lane-8.09)-.78));
       mask*=lane<11.?mix(.07,.55,smoothstep(.17,.63,tire+patchy)):.24+patchy;
@@ -75,22 +78,28 @@ export function weatherSystem(scene,cam,renderer,mobile){
    if(road||pave)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
     if(rain>.5&&wn.y>.8){
      vec2 q=wp.xz*.29;
-     float pools=smoothstep(-.57,1.1,sin(q.y*2.1+sin(q.x*1.8))+sin(q.x*3.1+q.y));
+     float pools=smoothstep(.026,.115,texture2D(stoneNoise,q*.42).r+grit*.22);
      vec3 v=normalize(cameraPosition-wp);
      float f=pow(1.-max(0.,v.y),2.);
-     vec3 sky=vec3(.24,.285,.35);
-     vec2 noise=texture2D(detail,wp.xz*.59).rb-.12;
-     vec2 cell=wp.xz*1.46;
+     vec3 sky=pavingLight*.69;
+     vec2 noise=(grain.rg-.5)*.72;
+     vec2 cell=mat2(.91,.41,-.41,.91)*wp.xz*1.71;
      float seed=grains(floor(cell)),age=fract(clock*1.6+seed*28.);
-     vec2 off=fract(cell)-.29-.4*vec2(seed,fract(seed*45.));
-     float ring=(1.-smoothstep(.0,.09,abs(length(off)-age*.36)))*(1.-age)*max(0.,1.-distance(wp,cameraPosition)/45.);
+     vec2 off=fract(cell)-.24-.52*vec2(seed,fract(seed*45.));
+     float ring=(1.-smoothstep(.0,.09,abs(length(off)-age*.239)))*(1.-age)*max(0.,1.-distance(wp,cameraPosition)/45.);
      if(hasReflection>.5){
       vec4 st=project*vec4(wp,1.);
-      vec2 uv=st.xy/st.w+(noise-.033)*.057+off*.055*ring;
-      sky=texture2D(wet,clamp(uv,vec2(.006),vec2(.994))).rgb;
+      vec2 uv=st.xy/st.w+noise*(.054-.04*pools)+off*.055*ring;
+      vec2 texel=1./vec2(textureSize(wet,0));
+      vec2 offset=texel*(.72+(1.-pools)*2.);
+      uv=clamp(uv,vec2(.008),vec2(.992));
+      sky=texture2D(wet,uv).rgb;
+      ${mobile?'':`sky=.42*sky+.145*(texture2D(wet,uv+offset).rgb+texture2D(wet,uv-offset).rgb+
+       texture2D(wet,uv+vec2(-offset.x,offset.y)).rgb+texture2D(wet,uv+vec2(offset.x,-offset.y)).rgb);`}
+
      }
-     outgoingLight=mix(outgoingLight,sky,(.07+.24*pools+.32*f)*${pave?'.53':'1.'});
-     outgoingLight+=vec3(.095*ring);
+     outgoingLight=mix(outgoingLight,sky,(.043+.32*pools+.29*f)*${pave?'.53':'1.'});
+     outgoingLight+=vec3(.058*ring);
     }
     #include <opaque_fragment>
    `)
@@ -116,12 +125,12 @@ export function weatherSystem(scene,cam,renderer,mobile){
      ${snowing?`point+=vec3(clock*.69+sin(clock*1.45+p*212.)*.33,-clock*(.83+p*.93),cos(clock*.62+p*211.)*.86);`:
      `point+=vec3(1.2,-11.-p*6.,.68)*clock;`}
      point=mod(point-cameraPosition+extent*.5,extent)-extent*.5;
-     point+=vec3(.032,-.317,.019)*endpoint*(1.+p*.86);
+     point+=vec3(.027,-.204,.018)*endpoint*(1.+p*.86);
      vec4 eye=viewMatrix*vec4(point+cameraPosition,1.);
      gl_Position=projectionMatrix*eye;
      float d=length(point);
      shade=(1.-smoothstep(13.,26.,d/height))*smoothstep(.18,1.5,d)*smoothstep(.12,.58,point.y+cameraPosition.y);
-     shade*=(.26+.73*p)*${snowing?'.94':'.36'};
+     shade*=(.156+.52*p)*${snowing?'.94':'.36'};
      gl_PointSize=sizing*clamp((31.+28.*p)*height/max(1.,d),1.35,8.);
     }`,
    fragmentShader:`varying float shade;
@@ -135,5 +144,5 @@ export function weatherSystem(scene,cam,renderer,mobile){
   return o
  }
  const flakes=particles(true,mobile?9200:15500),streaks=particles(false,mobile?9700:16700)
- return {update,coat,rain,snow}
+ return {update,coat,rain,snow,clock}
 }

@@ -10,11 +10,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  assert.equal(r.status(),200)
  await p.waitForSelector('#loading',{state:'hidden',timeout:45000})
  let snap=async n=>{await p.screenshot({path:'temp/'+(online?'live-':'')+(phone?'m':'')+n+'.jpg',quality:93,scale:'css',timeout:55000});console.log(n,await p.locator('.pin:visible').allTextContents())}
+ assert.equal(await p.locator("canvas").getAttribute("data-materials"),"ready")
  const click=async s=>{let a=p.locator(s);await (phone?a.tap():a.click());await p.waitForTimeout(1350)}
  await p.waitForFunction(()=>document.querySelector('canvas').dataset.actors==='ready',null,{timeout:24000})
  await p.waitForTimeout(500);await snap('arrival')
- assert.equal(await p.locator('#places button').count(),31)
- for(let i of (phone?[24,25,26,27,28,29,30,21,22,23,19,20,0,15,16,17,3,5,2,6,7,18]:[24,25,26,27,28,29,30,21,22,23,19,18,20,0,15,16,17,3,5,2,6,7,1,4,9,10,11,12,13,14,8,18])){
+ assert.equal(await p.locator('#places button').count(),32)
+ for(let i of (phone?[24,25,26,27,28,29,30,21,22,23,19,20,0,15,16,17,3,5,2,31,6,7,18]:[24,25,26,27,28,29,30,21,22,23,19,18,20,0,15,16,17,3,5,2,31,6,7,1,4,9,10,11,12,13,14,8,18])){
   await click('#places button[data-id="'+i+'"]')
   await p.waitForFunction(()=>document.querySelector('canvas').dataset.view===document.querySelector('#places .on').innerText)
   await snap(i?'scene'+i:'overview')
