@@ -4,16 +4,22 @@
 @media(max-width:900px){header{left:12px;right:12px;top:max(12px,env(safe-area-inset-top))}#brand{padding:9px 12px 9px 9px;gap:8px}#logo{width:36px;height:36px;border-radius:10px}h1{font-size:17px;letter-spacing:.06em}small{font-size:9px}#time span{display:none}#time button{width:34px;height:34px;padding:0}.glass{border-radius:14px}#tools{right:10px;padding:4px}button{font-size:13px;padding:0 11px;height:37px}.square{width:34px;height:34px}#tour{padding:0 12px}nav{padding:5px;gap:4px}#places{max-width:calc(96vw - 103px)}.pin{font-size:11px;height:25px;padding:0 8px}#status{bottom:92px}}
 @media(max-height:530px){#tools{flex-direction:row;top:auto;bottom:82px;transform:none;right:12px}.sep{display:none}#brand small{display:none}#brand{padding:5px 11px 5px 6px}footer{bottom:21px}.pin:after{height:12px}}
 @media(max-width:900px) and (orientation:portrait){canvas[data-view="校园路网"]~#tools{flex-direction:row;top:max(86px,calc(74px + env(safe-area-inset-top)));left:50%;right:auto;transform:translateX(-50%)}}
+#skyUI,#weather{display:flex;gap:8px}#weather{gap:3px;padding:5px}#weather button{height:37px;font-size:13px}#weather button.on{background:#d7ebe8;color:#11554f}
+@media(max-width:900px){#skyUI{flex-direction:column;align-items:end;gap:4px}#weather{gap:2px;padding:4px}#weather button{width:35px;height:33px;padding:0}#weather span{display:none}canvas[data-view="校园路网"]~#tools{top:auto;bottom:91px}}
+@media(max-width:355px){#brand{padding:8px}#brand small{display:none}h1{font-size:14px}#logo{width:28px;height:28px}}
+@media(max-width:900px) and (orientation:portrait){canvas[data-view="校园路网"]~#tools{top:max(78px,calc(66px + env(safe-area-inset-top)));left:12px;bottom:auto;transform:none;gap:0}canvas[data-view="校园路网"]~#tools button{width:clamp(29px,8.55vw,35px)}}
+@media(max-height:530px) and (min-width:590px){#skyUI{flex-direction:row;gap:6px}}
+@media(max-width:355px){canvas[data-view="校园路网"]~#tools{left:6px;padding:3px}canvas[data-view="校园路网"]~#tools button{width:28px}}
 </style>
 <body><canvas></canvas><div id="shade"></div><div id="pins"></div>
-<header><div class="glass" id="brand"><svg viewBox="0 0 40 40" id="logo"><path d="M3 33h34M5 29h30M3 15h10L20 9l7 6h10M2 15l4-5h8m12 0h8l4 5M14 17h12M6 18v8m5-8v8m5-6v6m8-6v6m5-8v8m5-8v8M20 4v2"/></svg><div><h1>南京传媒学院</h1><small>方山主校区 · 校园漫游</small></div></div><div class="glass" id="time"></div></header>
+<header><div class="glass" id="brand"><svg viewBox="0 0 40 40" id="logo"><path d="M3 33h34M5 29h30M3 15h10L20 9l7 6h10M2 15l4-5h8m12 0h8l4 5M14 17h12M6 18v8m5-8v8m5-6v6m8-6v6m5-8v8m5-8v8M20 4v2"/></svg><div><h1>南京传媒学院</h1><small>方山主校区 · 校园漫游</small></div></div><div id="skyUI"><div class="glass" id="time"></div><div id="weather" class="glass" aria-label="天气"></div></div></header>
 <div id="tools" class="glass"></div>
 <footer><nav class="glass"><button id="tour"></button><div id="places"></div></nav></footer>
 <div id="credit">非官方场景　·　<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
 <div id="loading" class="glass">正在铺开校园…</div><div id="status" hidden></div>
 <dialog class="glass"><div class="row"><h2>云游南传</h2><button class="square" aria-label="关闭" onclick="this.closest('dialog').close()">✕</button></div>
-<p>拖动旋转，滚轮或双指缩放，右键或双指拖动平移。横滑底部地点栏可查看更多。选择「林荫道」「长椅」「湖畔」看校园生活，选择「弘景大道」看车流。点击地标飞往近景，手动操作会停止巡游。</p>
-<p>这里呈现弘景大道 3666 号方山主校区的室外景观。以校方航测图、照片与开放地图为基础。校内道路、步道、绿化与校外街区经过重新设计，楼高和立面为艺术估算。人物及车流均为虚构动画，各期资料存在时间差，仅供观赏。</p>
+<p>拖动旋转，滚轮或双指缩放，右键或双指拖动平移。横滑底部地点栏可查看更多。选择「林荫道」「长椅」「湖畔」看校园生活，选择「路口信号」看转弯与排队，在「礼让斑马线」看过街。右上角可分别切换时段与天气。点击地标飞往近景，手动操作会停止巡游。</p>
+<p>这里呈现弘景大道 3666 号方山主校区的室外景观。以校方航测图、照片与开放地图为基础。校内道路、步道、绿化与校外街区经过重新设计，楼高和立面为艺术估算。花园北街、公园南街、艺文街和南苑街均为场景中的虚构街名。人物及车流为模拟动画，各期资料存在时间差，仅供观赏。</p>
 <p><a href="https://zsb.cucn.edu.cn/home/hotshot/info/id/376/catId/11.html" target="_blank" rel="noopener">校方全景与航测图</a>　<a href="https://zsb.cucn.edu.cn/uploads/ueditor/file/20240622/1719026286629592.pdf" target="_blank" rel="noopener">2024 年校园照片</a>　<a href="https://zsb.cucn.edu.cn/uploads/ueditor/file/20220630/2022%E6%99%AE%E9%80%9A%E7%B1%BB%E6%8B%9B%E7%94%9F%E7%AE%80%E7%AB%A0.pdf#page=10" target="_blank" rel="noopener">校园实景</a>　<a href="https://stock.xinpianchang.com/footage/details/F2euyW2wcxVcEK.html" target="_blank" rel="noopener">航拍参考</a></p>
 <p><a href="https://commons.wikimedia.org/wiki/File:南京传媒学院校门.jpg" target="_blank" rel="noopener">一号门实拍</a>　<a href="https://www.sohu.com/a/788734633_121124352" target="_blank" rel="noopener">图书馆与林荫道</a>　<a href="https://www.sohu.com/a/389135736_525733" target="_blank" rel="noopener">草坪、柱廊与露天剧场</a>　<a href="https://www.sohu.com/a/626764273_121124352" target="_blank" rel="noopener">湖畔与生活区</a></p>
 <p>底图数据 © OpenStreetMap 贡献者，按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> 提供。<a id="data" download="plan.json">校园数据</a>　<a id="outer" download="districts.json">周边数据</a>　<a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven 材质</a></p></dialog>

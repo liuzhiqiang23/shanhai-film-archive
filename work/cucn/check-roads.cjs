@@ -34,7 +34,7 @@ async function collect(){
  }
  const end=/const\s+views\s*=\s*\[/
  assert(end.test(src))
- src=src.replace(end,'window.__audit=audit;return;\n$&')
+ src=src.replace(end,'audit.rest=live.fixed();window.__audit=audit;return;\n$&')
  const code=es.buildSync({
   stdin:{contents:src,resolveDir:__dirname},bundle:true,write:false,format:'iife',minify:true,
   loader:{'.webp':'dataurl','.glb':'dataurl'},nodePaths:(process.env.NODE_PATH||'').split(path.delimiter)
@@ -165,7 +165,8 @@ function inspect(data){
  }
  return {segments:segments.length,buildings:data.blocks.length,walls,fixtures:data.fixtures.length,trees:data.trunks.length,hedges:data.hedges.length,counts,hits}
 }
-collect().then(data=>{
+module.exports={collect,rect,overlap}
+if(require.main===module)collect().then(data=>{
  if(process.argv.includes('--dump'))return console.log(JSON.stringify(data))
  const {hits,...summary}=inspect(data)
  summary.motor=connectivity(data.roads.filter(([,w])=>w>4))

@@ -1,14 +1,26 @@
 # 云游南传 · 方山主校区与弘景大道
 
-[进入林荫道](https://movie.jszzbinfo.cn/cucn/) · [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night) · [城市远景](https://movie.jszzbinfo.cn/cucn/?view=20) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html) · [下载同机位对照页](../../outputs/CUCN-compare.html)
+[进入林荫道](https://movie.jszzbinfo.cn/cucn/) · [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night) · [城市远景](https://movie.jszzbinfo.cn/cucn/?view=20) · [手机二维码](CUCN-QR.png) · [离线网页](../../outputs/CUCN.html) · [查看此前两版的道路对照](../../outputs/CUCN-compare.html)
 
 [![林荫道](arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
 从图书馆前的大草坪开始，沿长椅旁的小路走，再到 A4 湖看水面倒影、黑白天鹅和游鸭。「街景」在公交站旁，「弘景大道」从车道上方看向钟塔和沿街楼群。「城市远景」从方山方向回望校园。
 
-单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 24 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。顶部可切换晴日、落日和夜景。
+单指或鼠标左键拖动旋转，双指或滚轮缩放，双指拖动或右键平移。横滑底部地点栏可查看全部 31 个视角，电脑也能在地点栏滚动鼠标滚轮。选「自动巡游」依次浏览，手动操作停止巡游。右上角第一排选择白昼、落日或夜景，第二排选择晴空、雨天或雪天。两排可自由组合。
 
 [![校园和弘景大道](avenue.jpg)](https://movie.jszzbinfo.cn/cucn/?view=18)
+
+## 雨雪中的校门和街区
+
+[![雨天礼让行人](rain.jpg)](https://movie.jszzbinfo.cn/cucn/?view=25&weather=rain&time=sunset&v=5)
+
+在[雨天的斑马线](https://movie.jszzbinfo.cn/cucn/?view=25&weather=rain&time=sunset&v=5)看学生撑伞过街，两侧车辆等行人通过再起步。去[校门过街](https://movie.jszzbinfo.cn/cucn/?view=26&v=5)观察信号灯，或在[路口信号](https://movie.jszzbinfo.cn/cucn/?view=24&v=5)看车队减速、打灯、转弯。车辆在雨雪天会降低巡航速度。
+
+[![雪中林荫道](snow.jpg)](https://movie.jszzbinfo.cn/cucn/?view=15&weather=snow&v=5)
+
+[雪中的林荫道](https://movie.jszzbinfo.cn/cucn/?view=15&weather=snow&v=5)有飘雪、覆雪的树冠和穿冬装的学生。沿弘景大道向东，可看[花园北街](https://movie.jszzbinfo.cn/cucn/?view=27&v=5)、[公园南街](https://movie.jszzbinfo.cn/cucn/?view=28&v=5)、[艺文街](https://movie.jszzbinfo.cn/cucn/?view=29&v=5)和[南苑街雨夜](https://movie.jszzbinfo.cn/cucn/?view=30&weather=rain&time=night&v=5)。这四个街名为漫游虚构，店铺、车流和街道布局经过艺术化设计。雨天地面反射随设备能力和相机高度调整。
+
+[![南苑街雨夜](rainy-night.jpg)](https://movie.jszzbinfo.cn/cucn/?view=30&weather=rain&time=night&v=5)
 
 ## 校园路网
 
@@ -16,7 +28,7 @@
 
 从[校园路网](https://movie.jszzbinfo.cn/cucn/?view=21)俯看，主路沿大草坪、图书馆和宿舍群外围布置，浅色步道通到楼前。两个环岛串联教学区与生活区。点击[花园环岛](https://movie.jszzbinfo.cn/cucn/?view=22)近看花坛和雕塑，再沿弘景大道到[街心公园](https://movie.jszzbinfo.cn/cucn/?view=23&time=sunset)看落日。手机竖屏时，路网视角会把工具栏移到上方。
 
-本次沿用原有校园模型，重新设计了道路、建筑退距、绿化和街区。路网和环岛按漫游体验布置，未经现场测绘。下载[八组新旧视角对比](../../outputs/CUCN-compare.html)，在浏览器中拖动滑块即可查看差异。
+本次沿用原有校园模型，重新设计了道路、建筑退距、绿化和街区。路网和环岛按漫游体验布置，未经现场测绘。下载[此前两版校园路网的八组同机位对比](../../outputs/CUCN-compare.html)，在浏览器中拖动滑块即可查看差异。
 
 ## 实景参考与精度
 
@@ -36,16 +48,19 @@
 
 ## 构建与测试
 
-下载完整的 CUCN.html 后，可在支持 WebGL 2 和 WebP 的浏览器离线打开。使用 Node.js 及本机 Chrome 可以从本目录构建及测试。
+下载完整的 CUCN.html 后，可在支持 WebGL 2 和 WebP 的浏览器离线打开。使用 Node.js 24 及本机 Chrome 可以从本目录构建及测试。
 
 ```sh
 npm install --no-save three@0.187.0 esbuild@0.28.1 playwright-core@1.66.0
 node build.cjs
 node check-roads.cjs --curbs
+node check-motion.cjs 1200
 node qa.cjs
 node qa.cjs phone
 ```
 
-routes.js 绘制校内路网，avenue.js 布置弘景大道，exterior.js 构建外围街区与公园。campus.js 负责建模、灯光、反射和相机，life.js 控制交通、动物和人群，actors.js 驱动近景骨骼。构建器将所需文件嵌入 HTML。测试截图保存在 temp，增加 live 参数会检查线上版本。手机测试模拟触控及横竖屏，实际帧率取决于设备。
+routes.js 绘制校内路网，avenue.js 布置弘景大道，exterior.js 和 neighbours.js 构建外围街区与公园。campus.js 负责建模、灯光、反射和相机，weather.js 控制降水、积雪和湿路面。traffic.js 模拟车辆和步行路线、信号与通行次序，life.js 绘制交通、动物和人群，actors.js 按行进距离驱动近景骨骼。构建器将所需文件嵌入 HTML。测试截图保存在 temp，增加 live 参数会检查线上版本。手机测试模拟触控及横竖屏，实际帧率取决于设备。
 
-check-roads.cjs 从离线渲染场景读取路面、建筑、墙体、树干、绿篱及路边设施。加上 --curbs 后还会检查路缘，把分隔带内的绿化和设在人行道边缘的灯杆等按用途区分。脚本分别检查车道中心线和包含步道的全路网是否连通。它不模拟车辆或行人的动态碰撞。
+check-roads.cjs 从离线渲染场景读取路面、建筑、墙体、树干、绿篱及路边设施。加上 --curbs 后还会检查路缘，把分隔带内的绿化和设在人行道边缘的灯杆等按用途区分。脚本分别检查车道中心线和包含步道的全路网是否连通。
+
+check-motion.cjs 以每秒 30 步重放 206 辆车和 375 名行人，默认每 47 秒切换一次天气。检查范围包括车辆及行人平面轮廓相交、固定障碍、红灯越线、斑马线被占用及车辆长时间停滞。单独加 --dry、--rain 或 --snow 可保持指定天气。加 --traffic 仅检查动态交通。检测使用简化的平面轮廓，未逐帧检查手指、衣物或伞沿。

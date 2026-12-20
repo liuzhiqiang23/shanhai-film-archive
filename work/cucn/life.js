@@ -1,3 +1,4 @@
+import {simulation,streets} from './traffic.js'
 import {students} from './actors.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
@@ -10,14 +11,58 @@ export function campusLife(scene,cam,soft,cube,seed){
  const bulb=new T.SphereGeometry(1,10,8),shaft=new T.CylinderGeometry(.82,1,1,9),drum=new T.CylinderGeometry(1,1,1,16),batches=[]
  function group(geom,n,m=mat){
   let o=new T.InstancedMesh(geom,m,n)
-  o.frustumCulled=false;o.receiveShadow=m===mat;o.count=0
+  o.frustumCulled=false;o.receiveShadow=m===mat||m.isMeshPhongMaterial===true;o.count=0
   o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);batches.push(o);return o
  }
+ // Rounded longitudinal sections share a hull, with two cabin profiles.
+ function shell(profile,mat){
+  const pts=[],indices=[],N=24
+  for(let i=0;i<profile.length;i++){
+   let [z,w,b,t]=profile[i]
+   for(let k=0;k<N;k++){
+    const theta=k*tw/N,pow=q=>Math.sign(q)*Math.abs(q)**.44
+    const u=pow(cos(theta)),v=pow(sin(theta))
+    pts.push(w*u*(1-.06*Math.max(v,0)),b+(v+1)*(t-b)/2,z)
+    const j=i*N+k,l=i*N+(k+1)%N
+    if(i)indices.push(j-N,l-N,j,l-N,l,j)
+   }
+  }
+  for(let k=2;k<N;k++){
+   const n=N*(profile.length-1)
+   indices.push(0,k,k-1,n,n+k-1,n+k)
+  }
+  let g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(indices);g.computeVertexNormals()
+  return group(g,260,mat)
+ }
+ const lacquer=new T.MeshPhongMaterial({shininess:38,specular:0x575c64})
+ const glazing=new T.MeshPhongMaterial({shininess:55,specular:0x545b62})
+ // Window seals, pillars and the roof follow the actual curvature of the cabin.
+ glazing.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec3 bodyPoint;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbodyPoint=position;')
+  sh.fragmentShader='varying vec3 bodyPoint;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 p=bodyPoint;
+   float side=abs(p.x);
+   float belt=1.038-.024*p.z;
+   float slope=abs(p.z+.29)+1.41*(p.y-1.);
+   float pillar=abs(p.z+.21)-.053;
+   float flank=min(pillar,min(1.379-slope,1.435-p.y));
+   float seal=mix(.0,.065,smoothstep(1.,1.49,p.y));
+   float glass=max(min(.738-side-seal,abs(p.z+.293)-.689),min(flank,side-.69));
+   float f=min(min(glass,p.y-belt),1.463-p.y);
+   vec3 colorGlass=mix(vec3(.018,.031,.041),vec3(.104,.17,.218),smoothstep(1.02,1.49,p.y));
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.013,.017,.019),colorGlass,smoothstep(.018,.034,f)),smoothstep(-.009,.004,f));
+   if(pillar<.0&&side>.72&&p.y>belt&&p.y<1.45)diffuseColor.rgb=vec3(.019,.024,.034);
+  `)
+ }
+ const hull=shell([[-2.26,.753,.356,.859],[-2.18,.887,.294,.964],[-1.78,.933,.275,1.01],[-1.15,.94,.264,1.036],[.47,.935,.269,.978],[1.43,.93,.275,.945],[1.95,.886,.29,.88],[2.192,.847,.321,.79],[2.268,.678,.375,.717]],lacquer)
+ const cabin=shell([[-1.86,.807,.84,1.005],[-1.52,.843,.876,1.22],[-1.17,.849,.887,1.439],[-.87,.851,.89,1.524],[.35,.856,.857,1.505],[.49,.85,.86,1.456],[1.26,.798,.867,.954]],glazing)
  const beams=shade.clone();beams.blending=T.AdditiveBlending;beams.opacity=.48;beams.color.set(0xffe2a9)
- const lights=group(new T.PlaneGeometry(),320,beams)
+ const lights=group(new T.PlaneGeometry(),540,beams)
  const ears=group(new T.ConeGeometry(1,1,8),18)
- const panel=group(new RoundedBoxGeometry(1,1,1,1,.116),620)
- const ell=group(bulb,8000),rect=group(cube,5000),tube=group(shaft,4000),wheel=group(drum,2200),led=group(cube,1800,glow),ao=group(new T.PlaneGeometry(),800,shade)
+ const panel=group(new RoundedBoxGeometry(1,1,1,1,.116),1200)
+ const ell=group(bulb,8000),rect=group(cube,12500),tube=group(shaft,4000),wheel=group(drum,5600),led=group(cube,3400,glow),lens=group(bulb,240,glow),ao=group(new T.PlaneGeometry(),800,shade)
  const mx=new T.Matrix4(),rot=new T.Quaternion(),axis=new T.Vector3(0,1,0),euler=new T.Euler(),col=new T.Color(),vec=new T.Vector3(),size=new T.Vector3()
  let X,Z,Y,S,C,D,base=new T.Quaternion(),near=false
  function at(x,y,z,a,s=1,range=350){
@@ -45,44 +90,40 @@ export function campusLife(scene,cam,soft,cube,seed){
  function person(x,z,angle,span,phase,y=.2,sit=false){
   people.push({serial:people.length,x,z,angle,span,phase,y,sit,h:.92+.15*rand(),pace:1.18+.07*Math.cos(phase),coat:pick(coats),hair:pick([0x281d1b,0x181619,0x41302b]),skin:pick([0xf2be94,0xe3a679,0xd9976a,0xeeb585]),pants:pick([0x27344c,0x303439,0x425579,0x947f68,0x515e6a]),bag:pick([0x53392f,0x263347,0x352d2c,0x9e542c,0x414941,0xe2c59b]),long:rand()<.48,pack:rand()<.72,phone:rand()<.2})
  }
- for(let i=0;i<17;i++){
-  let x=180-i*23
-  person(x,262.25,-PI/2,370,i*.17)
-  if(i%3!==0)person(x+.24,263.19,-PI/2,370,i*.17)
-  person(x-6,264.66,PI/2,370,i*.23)
+ const sim=simulation()
+ for(let p of sim.people){
+  person(p.x,p.z,p.a,1,rand(),p.y)
+  people.at(-1).motion=p
+  people.at(-1).h=p.h
  }
  for(let x of [-197,-161,-119,-48,4,37,91,137,170]){
-  person(x-.41,267.1,PI,0,rand()*4,.16,true)
-  if(x!==37)person(x+.45,267.1,PI,0,rand()*4,.16,true)
+  person(x-.47,267.1,PI,0,rand(),.172,true)
+  if(x!==37)person(x+.5,267.1,PI,0,rand(),.172,true)
  }
- for(let i=0;i<16;i++){
-  person(-279+rand()*29,262+i*2.3,rand()*tw,0,rand()*6,.18)
-  person(-191+i*24,311+rand()*2,i%2?PI/2:-PI/2,388,rand()*4,.16)
-  person(i%2?57.5:70.5,260+i*3.4+rand()*.83,i%2?0:PI,55,rand()*3,.18)
-  person(i%2?165.05:165.8,-163+i*11,i%2?0:PI,236,rand()*5,.1)
-  person(i%2?-162.05:-162.82,-168+i*11,i%2?0:PI,232,rand()*5,.1)
- }
- for(let i=0;i<10;i++)person(-12+rand()*21,-181+rand()*15,rand()*tw,0,rand()*5,.21)
- for(let i=0;i<36;i++)person(328.25+1.21*(i%2),-616+i*35,i%2?0:PI,1240,rand()*3,.19)
- for(let i=0;i<7;i++)person(279.11,199.74+i*1.73,PI/2+.4*sin(i),0,i*.5,.27)
- for(let i=0;i<14;i++){
-  const k=i%2
-  person(50.58+k*.75,-42+i*8.19,k?PI:0,112,i*.29,.068)
-  person(77.41-k*.74,125+i*7.14,k?0:PI,101,i*.25,.068)
- }
- function human(p,t,light){
+ for(let i=0;i<7;i++)person(278.27,199.75+i*1.73,PI/2+.4*sin(i),0,i*.5,.24)
+ for(let i=0;i<11;i++)person(-268+(i%3)*2.1,271+3.14*i,i%2?-.77:2.36,0,rand(),.15)
+ const parked=[]
+ for(let i=0;i<18;i++)if(i%5===0||i%7===1||i===16)parked.push([249.95,265.05+i*2.7,PI/2,colorsFor(i*3),false])
+ for(let i of [0,2,3,5,6,9,11,12,15,16,17])parked.push([266.06,265.05+i*2.7,-PI/2,colorsFor(i+2),false])
+ parked.push([280.85,206,0,0x408888,true])
+ function human(p,t,light,weather){
   let {x,z,angle:a,span:L,phase:k,y,sit,h,pace,coat,hair,skin,pants,bag}=p
-  let dist=L?t*pace:0
-  x+=dist*sin(a);z+=dist*cos(a)
-  if(L&&abs(sin(a))>.9)x=((x+L*.5+6)%L+L)%L-L*.5-6
-  if(L&&abs(sin(a))<.1){let b=L===112?-43:L===101?129:L===55?260:L===1240?-620:-167;z=((z-b)%L+L)%L+b}
-  if(L===1240&&[-410,-179,42,383].some(c=>abs(z-c)<6))y=.15
-  if(!at(x,y,z,a,h))return
-  let u=L?tw*(t*pace/(1.38*h)+k):0,wig=sin(t*1.42+k*13)
+  let m=p.motion
+  if(m){x=m.x;z=m.z;a=m.a;y=m.y;L=m.blend}
+  if(!at(x,y,z,a,h,490))return
+  let u=m?tw*(m.dist/(1.38*h)+k):0,wig=sin(t*1.42+k*13)
   let hip=sit?.536/h:.916+(L?-.026*cos(u*2):.005*wig),lean=sit?.085:.025,twist=L?.05*sin(u):wig*.017
   shadow(0,sit?.18:0,.85,1.05)
-  if(near&&cast.draw(p,x,y,z,a,h,t,light))return
-  if(!near){ball(0,hip+.295,lean,.213,.356,.145,coat);ball(0,hip+.69,lean,.114,.156,.119,hair);if(!sit)box(0,.44,0,.251,.88,.195,pants);return}
+  if(near&&cast.draw(p,x,y,z,a,h,t,light,weather))return
+  if(!near){
+   ball(0,hip+.262,lean,.224,.374,.155,coat);ball(0,hip+.69,lean,.121,.154,.12,hair)
+   if(!sit)for(let s of [-1,1]){
+    const f=.29*s*cos(u)*L
+    link(.093*s,hip,0,.099*s,.078,f,.092,pants)
+    link(.191*s,hip+.45,0,.239*s,hip-.085,-f*.77,.058,coat)
+   }
+   return
+  }
   ball(0,hip,.01,.174,.147,.132,pants)
   ball(0,hip+.282,lean,.207,.288,.152,coat,lean)
   ball(0,hip+.18,lean,.205,.246,.159,coat,lean)
@@ -104,8 +145,8 @@ export function campusLife(scene,cam,soft,cube,seed){
   for(let s of [-1,1]){
    ball(s*.042+.104*sin(yaw),hip+.72,headZ+.104*cos(yaw)-s*.042*sin(yaw),.009,.006,.006,hair)
    let r=u+(s===1?0:PI),q=(r/tw)%1
-   let f=sit?.466:L?(q<.5?.345-1.38*q:-.345*cos(tw*(q-.5))):.067*s
-   let ay=sit?.098:.086+(L&&q>.5?.128*sin(tw*(q-.5))**2:0)
+   let f=sit?.466:L*(q<.5?.345-1.38*q:-.345*cos(tw*(q-.5)))+(1-L)*.067*s
+   let ay=sit?.098:.086+(L&&q>.5?.128*L*sin(tw*(q-.5))**2:0)
    let dx=hip-ay,m=Math.sqrt(dx*dx+f*f),bend=Math.sqrt(Math.max(0,.465**2-m*m/4))
    let ky=sit?hip-.026:(hip+ay)*.5+bend*f/m,kz=sit?.394:.5*f+bend*dx/m
    link(.094*s,hip,0,.113*s,ky,kz,.092,pants)
@@ -120,7 +161,7 @@ export function campusLife(scene,cam,soft,cube,seed){
    ball(sh*.922,hip+.444,lean+s*twist,.084,.093,.091,coat)
    ball(.256*s,ey,ez,.062,.068,.06,coat)
    link(sh*.923,hip+.446,lean+s*twist,.256*s,ey,ez,.083,coat)
-   link(.256*s,ey,ez,wx,wy,wz,.052,p.phone?coat:skin)
+   link(.256*s,ey,ez,wx,wy,wz,weather===2?.067:.052,weather===2||p.phone?coat:skin)
    ball(wx,wy-.025,wz,.044,.074,.043,skin,.25)
    if(s===1&&hold)box(wx-.019,wy+.038,wz,.084,.154,.013,0x192335,-.44)
    if(p.pack&&!sit){
@@ -203,14 +244,16 @@ export function campusLife(scene,cam,soft,cube,seed){
  }
  function wiggle(t){return sin(t*7)}
  const colors=[0xf3f1eb,0x21313d,0xc2c9cb,0x354b66,0xa74732,0xd9e5df,0xf5eddc]
- function car(x,z,a,c,bus,night){
-  if(!at(x,x>310?.117:x<270?.109:.104,z,a,1,2300))return
+ function colorsFor(i){return [0xe6edf0,0x233449,0x7f9a95,0x88382d,0xfaf2e5,0x5f738e,0xc4c7ca][i%7]}
+ function car(x,z,a,c,bus,night,v){
+  if(!at(x,x>310&&x<321?.125:x<270?.109:.104,z,a,1,1580))return
   let l=bus?10.2:4.51,w=bus?2.53:1.89
   shadow(0,0,w*1.68,l*1.24)
+  if(near)shadow(0,0,w*1.39,l*1.03)
+  if(bus){
   shape(panel,0,.685,0,w,.806,l,c)
   shape(panel,0,.352,0,w+.016,.151,l-.032,0x30373c)
   if(near)for(let j of [-1,1])box(0,.594,j*l*.5,w*.92,.032,.027,0x86929a)
-  if(bus){
    shape(panel,0,1.922,0,w,1.77,l,0xe7ebdc);box(0,1.95,0,w+.035,1.4,l+.055,0x294450)
    box(0,1.955,5.154,.043,1.27,.06,0x21272b)
    box(0,.38,5.106,w*.89,.063,.068,0x93afaa)
@@ -227,50 +270,101 @@ export function campusLife(scene,cam,soft,cube,seed){
    box(0,3.16,.5,1.63,.32,4,0xdddeda)
    for(let j=-4;j<=4;j++)box(0,1.94,j*1.1,w+.07,1.45,.089,0x182b31)
   }else{
-   shape(panel,0,1.248,-.15,1.71,.6,2.13,0x34505e)
-   shape(panel,0,1.55,-.15,1.66,.11,2.19,c)
-   for(let s of [-1,1]){
-    box(0,1.283,-.15+s*1.361,1.69,.116,.87,0x486571,s*.68)
-    box(s*.858,1.293,-.144,.067,.54,.126,0x1b252a)
-    box(s*.996,1.1,.831,.186,.113,.251,c)
+   const high=(v?.id??Math.round(z))%3===1
+   const H=high?1.094:1
+   shape(hull,0,0,0,1,H,1,c)
+   shape(cabin,0,0,0,1,H,1,c)
+   shape(panel,0,.331,0,1.89,.113,4.23,0x253036)
+   shape(panel,0,.596*H,2.253,1.02,.229,.094,0x202729)
+   shape(panel,0,.411,2.243,1.44,.12,.067,0x202729)
+   shape(panel,0,.39,-2.188,1.603,.094,.123,0x1e2729)
+   box(0,.796*H,-2.263,1.18,.026,.02,0x7a1318)
+   box(0,.88*H,-2.24,1.19,.021,.023,0x888e90)
+   if(near){
+    for(let j=0;j<3;j++)box(0,(.536+.049*j)*H,2.302,.857,.011,.015,0x8f979c)
+    shape(wheel,0,.672*H,2.31,.053,.019,.053,0xded9d0,PI/2)
+    box(0,.817*H,-2.286,.127,.042,.019,0xded9d0)
    }
-   box(0,.62,2.263,.96,.32,.047,0x192632)
-   box(0,.372,2.274,w*.93,.055,.056,0xa2a1a1)
-   box(0,.79,-2.267,w*.94,.036,.042,0x7f1a17)
-   for(let j of [-1,1])for(let v of [-1,1]){
-    box(.84*j,1.282,-.15+v*1.36,.076,.139,.87,c,v*.68)
-    box(.95*j,.921,.76*v,.021,.047,.232,0x7e858a)
+   for(let side of [-1,1]){
+    box(side*.917,.592,.824,.038,.24,.017,0x394750)
+    shape(panel,side*.958,1.056*H,.787,.215,.139,.235,c)
+    if(near){
+     for(let d of [-1.12,-.14])box(side*.933,.874*H,d,.036,.043,.217,0x797d7a)
+     box(side*.911,.984*H,-.213,.031,.027,2.61,0x909491)
+     box(side*.971,1.053*H,.67,.163,.103,.027,0x35505b)
+     box(side*.943,.412,-.008,.043,.044,1.918,0x262c33)
+    }
    }
   }
   for(let s of [-1,1]){
    if(night)shape(lights,s*w*.3,.049,l/2+2.48,2.6,7.1,1,0xffffff,-PI/2)
-   shape(led,s*w*.328,.82,l/2+.018,w*.24,.168,.055,night?0xfffae2:0xb3c2c5)
-   shape(led,s*w*.361,.84,-l/2-.018,w*.21,.18,.052,0xe53721)
-   box(0,.46,s*(l/2+.052),.414,.134,.024,0x246593)
+   if(bus)shape(led,s*w*.328,.82,l/2+.018,w*.24,.168,.055,night?0xfffae2:0xb3c2c5)
+   else{
+    box(s*.641,.713,2.184,.436,.145,.109,0x34424e,0,s*.208)
+    shape(led,s*.633,.716,2.24,.372,.079,.042,night?0xfffae2:0xd0dce9,0,s*.208)
+    shape(led,s*.701,.669,2.236,.171,.052,.035,night?0xfffae2:0xc5cbd2,0,s*.208)
+   }
+   shape(led,s*w*.347,.817,-l/2-.008,w*.198,bus?.18:.115,.083,v?.brake?0xff3016:night?0xd52714:0x841e18)
+   if(v?.blink===s&&sim.time%1.02<.5)for(let j of [-1,1])shape(led,s*w*.415,.825,j*(l/2+.044),.183,.139,.055,0xffb21d)
+   box(0,.46,s*(l/2+.04),.443,.144,.034,0x245789)
+   if(near)for(let j=-2;j<=2;j++)box(.065*j,.46,s*(l/2+.062),.025,.065,.006,0xf0ecdd)
    for(let j of [-1,1]){
     let r=bus?.48:.34
-    shape(wheel,s*w*.485,r,l*.31*j,r,.244,r,0x222326,0,0,PI/2)
-    shape(wheel,s*(w*.485+.127),r,l*.31*j,r*.61,.032,r*.61,0xa8adb0,0,0,PI/2)
+    const yaw=j>0&&v?v.steer:0
+    shape(wheel,s*w*.485,r,l*.31*j,r,.244,r,0x222326,0,yaw,PI/2)
+    const wx=s*(w*.485+.127*cos(yaw)),wz=l*.31*j-s*.127*sin(yaw)
+    shape(wheel,wx,r,wz,r*.61,.032,r*.61,0xa8adb0,0,yaw,PI/2)
+    if(near){
+     for(let k=0;k<3;k++)shape(rect,wx+.021*s,r,wz,.016,.065,r*1.05,0x46505b,(v?v.travel/r:0)+k*PI/3,yaw)
+     shape(wheel,wx+.025*s,r,wz,r*.155,.02,r*.155,0xc7c7c7,0,yaw,PI/2)
+    }
    }
   }
  }
- return (t,light)=>{
-  beams.opacity=light===2?.52:.18;for(let o of batches)o.count=0
-  cast.begin();for(let p of people)human(p,t,light)
+ function signals(){
+  function head(x,y,z,a,state){
+   if(!at(x,y,z,a,1,780))return
+   for(let i=0;i<3;i++){
+    let color=i===state?[0xff230e,0xffac0e,0x1bff81][i]:0x303738
+    shape(lens,(i-1)*.552,0,.174,.218,.218,.102,color)
+    if(near)box((i-1)*.552,.252,.27,.48,.048,.36,0x192328)
+   }
+  }
+  for(let j of sim.lights){
+   for(let s of [-1,1]){
+    head(292+s*6.09,6.34,j.cross+s*(j.edge+2.75),s>0?0:PI,j.main)
+    if(j.gate&&at(292+s*13.18,2.61,j.cross+s*1.99,-s*PI/2,1,400)){
+     for(let i=0;i<2;i++)shape(lens,0,.208-.416*i,.15,.165,.165,.082,Boolean(i)===j.walk?(i?0x1bff81:0xff3418):0x253137)
+    }
+   }
+  }
+  streets.forEach(({z,w},i)=>{
+   let j=sim.lights.find(l=>l.z===z)
+   head(334,4.9,z-w*.218,PI/2,i%2?j.main:j.side)
+   if(i%2)head(315.2,4.92,z-13,PI,j.side)
+  })
+ }
+ for(let i=0;i<180;i++)sim.step(1/30)
+ let last=0
+ const update=(t,light,weather)=>{
+  let dt=Math.min(.25,t-last);last=t
+  while(dt>1e-8){const ds=Math.min(1/30,dt);sim.step(ds,weather);dt-=ds}
+  beams.opacity=light===2?.52:weather===1?.29:.18;for(let o of batches)o.count=0
+  signals()
+  cast.begin()
+  // Reserve detailed rigs for the closest pedestrians, including waiting passengers.
+  const close=[]
+  for(let p of people){
+   let q=p.motion||p
+   p.d=(cam.position.x-q.x)**2+(cam.position.z-q.z)**2+(cam.position.y-q.y)**2
+   if(p.d<54*54)close.push(p)
+   else human(p,t,light,weather)
+  }
+  close.sort((a,b)=>a.d-b.d)
+  for(let p of close)human(p,t,light,weather)
   birds(t)
-  for(let i=0;i<84;i++){
-   let s=i%2?1:-1
-   const outer=i%4>=2,slot=Math.floor(i/4),bus=outer&&slot%5===1
-   const z=s*((slot*72+(outer?34:0)+sin(i*3.86)*13+t*(outer?10.4:13.2))%1512-756)
-   car(292-s*(outer?8.09:3.49),z,s>0?0:PI,bus?0x277970:colors[i%7],bus,light)
-  }
-  for(let i=0;i<20;i++){
-   const s=i%2?1:-1,z=s*((Math.floor(i/2)*140+sin(i)*32+t*6.7)%1400-700)-50
-   car(317-s*1.8,z,s>0?0:PI,colors[(i+2)%7],false,light)
-  }
-  for(let i=0;i<18;i++)if(i%5===0||i%7===1||i===16)car(249.95,265.05+i*2.7,PI/2,colors[(i*3)%7],false,light)
-  for(let i of [0,2,3,5,6,9,11,12,15,16,17])car(266.06,265.05+i*2.7,-PI/2,colors[(i+2)%7],false,light)
-  car(280.85,206,0,0x408888,true,light)
+  for(let v of sim.cars)car(v.x,v.z,v.a,v.bus?0x277970:colors[v.id%7],v.bus,light===2||!!weather,v)
+  for(let args of parked)car(...args,false)
   for(let o of batches)if(o.count){
    for(let attribute of [o.instanceMatrix,o.instanceColor]){
     attribute.clearUpdateRanges()
@@ -279,4 +373,6 @@ export function campusLife(scene,cam,soft,cube,seed){
    }
   }
  }
+ update.fixed=()=>[...people.filter(p=>!p.motion).map(p=>['rest',p.x,p.z,.72,.84,p.angle]),...parked.map(([x,z,a,c,b])=>['parked',x,z,b?2.94:2.2,b?10.5:4.68,a])]
+ return update
 }

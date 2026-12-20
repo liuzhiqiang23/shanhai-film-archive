@@ -1,8 +1,9 @@
+import {signals,stopLine,streets} from './traffic.js'
 // Street section in local metres. The west pavement serves the campus gates;
 // the parallel lane and east pavement belong to the commercial blocks.
 export function avenue({add,box,pole,line,tree,sign,pool,ao,asphalt,paving,masonry,cityMat,paneDark,glass,lit,white,leafy,crown,lantern,trim,cream,slate}){
  const {abs,PI,max,min,round}=Math
- const east=[[-780,8],[-410,6],[-179,5],[42,6],[383,6],[680,10]]
+ const east=signals.filter(j=>!j.gate).map(j=>[j.z,j.r])
  const west=[[-780,8],[-409.7,4.5],[-179.5,3.6],[258,3.6],[318,3.6],[680,10]]
  const junctions=[[-2040,9],[-1330,7],...east,[258,4.5],[318,4.5],[1160,7],[1580,7],[2020,8]]
  const stops=[207,352],bays=stops.map(z=>[z,12])
@@ -55,21 +56,44 @@ export function avenue({add,box,pole,line,tree,sign,pool,ao,asphalt,paving,mason
    pool(x-4*s,z,14,20)
   }
  }
- for(const [z,r] of [...east,[258,4.5],[318,4.5]]){
+ // Signal lamp positions and stop lines are shared with the traffic controller.
+ for(const j of signals){
   for(const s of [-1,1]){
-   if(z===258&&s>0||z===318&&s<0)continue
-   const v=z+s*(r+3.61),x=292+s*11.71,mast=v+2.75*s
-   for(let k=-10;k<=10;k++)box(292+k,.136,v,.5,.024,4.12,paint)
-   box(292+s*5.92,.143,v+s*3.42,9.38,.025,.38,paint)
+   const v=j.cross+s*j.edge,x=292+s*11.71,mast=v+2.75*s
+   if(!j.gate||s===1)for(let k=-10;k<=10;k++)box(292+k,.136,v,.5,.024,4.12,paint)
+   box(292+s*5.92,.143,stopLine(j,s),9.38,.025,.38,paint)
    pole(x,3.46,mast,.121,6.92,steel)
    box(x-s*3.15,6.81,mast,6.43,.17,.152,steel)
-   box(x-s*5.62,6.34,mast,1.72,.67,.33,0x192328)
-   for(let i=-1;i<=1;i++)add(lantern,i===1?lit:white,i===1?0x47e699:0x27303a,x-s*5.62+i*.51,6.31,mast,.177,.177,.21)
+   box(x-s*5.62,6.34,mast,1.86,.74,.33,0x192328)
+   box(x-s*5.62,6.74,mast,.14,.18,.17,steel)
+   if(j.gate){
+    pole(292+s*13.18,1.53,v+s*1.99,.067,3.06,steel)
+    box(292+s*13.18,2.61,v+s*1.99,.26,.97,.55,0x203639)
+   }
    for(const d of [3.49,8.09]){
     const a=292+d*s,b=v+s*11
-    box(a,.129,b+s*.55,.39,.023,3.91,paint)
-    for(const n of [-1,1])line(a,b-2.31*s,a+n*.82,b+.02*s,.39,.13,.021,paint)
+    if(s>0&&d>7&&(j.z===42||j.z===-410)){
+     box(a,.129,b+1,.39,.023,3,paint)
+     box(a+1,.129,b-.5,2.38,.023,.39,paint)
+     for(let n of [-1,1])line(a+2.55,b-.5,a+1.31,b-.5+n*.75,.36,.13,.021,paint)
+    }else{
+     box(a,.129,b+s*.55,.39,.023,3.91,paint)
+     for(const n of [-1,1])line(a,b-2.31*s,a+n*.82,b+.02*s,.39,.13,.021,paint)
+    }
    }
+  }
+ }
+ for(const [i,street] of streets.entries()){
+  const z=street.z-street.w*.218,post=street.z-street.w/2-.96
+  pole(334,2.72,post,.108,5.44,steel)
+  box(334,5.32,(z+post)/2,.12,.16,z-post+.3,steel)
+  box(334,4.9,z,.34,.71,1.84,0x1b2b30)
+  box(332,.13,z,.32,.022,street.w/2-.62,paint)
+  if(i%2){
+   pole(312.5,2.72,street.z-13,.098,5.44,steel)
+   box(313.85,5.32,street.z-13,2.92,.16,.12,steel)
+   box(315.2,4.92,street.z-13,1.83,.66,.35,0x1b2b30)
+   box(315.2,.154,stopLine(signals.find(j=>j.z===street.z),-1),3.28,.021,.29,paint)
   }
  }
  // The parked bus runs along x=280.85. Leave its door side clear of the curb.
@@ -128,7 +152,7 @@ export function avenue({add,box,pole,line,tree,sign,pool,ao,asphalt,paving,mason
    if(bloom)add(crown,leafy,bloom,x-.23*w,h+.62,v,.57,.22,.77,i*.21)
   }
  }
- const westClear=[...west,...bays,[288,29],[-410,14],[-179,14]]
+ const westClear=[...west,...bays,...crossings,[288,29],[-410,14],[-179,14]]
  for(let z=-1023;z<1030;z+=23)if(open(z,westClear,10)){
   tree(271,z,8.6+1.5*Math.sin(z*5),0,true)
   planter(275.5,z,2.47,13,.39,z%2?0xca6451:0)

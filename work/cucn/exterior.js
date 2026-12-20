@@ -1,3 +1,4 @@
+import {streets,axisZ} from './traffic.js'
 // Streets outside the school share the same centreline data for drawing and setbacks.
 const {abs,min,max,hypot,round}=Math
 let seed,city,school
@@ -75,6 +76,7 @@ export function outerRoads({road,districts,plan}){
 
 // Rectangle vs oriented road strip. Include pavements, balconies and planting clearance.
 function free(x,z,u,v){
+ if(x+u>362&&x-u<552&&streets.some(st=>Math.abs(z-axisZ(st,x))<v+30+.16*u))return false
  if(abs(x-292)<u+17||x-u<355&&x+u>242&&abs(z)<710+v)return false
  for(const s of segments){
   const dx=x-s.x,dz=z-s.z,r=s.w/2+2.5

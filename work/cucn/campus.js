@@ -1,3 +1,5 @@
+import {neighbourhoods} from './neighbours.js'
+import {weatherSystem} from './weather.js'
 import {campusRoads} from './routes.js'
 import {outerRoads,outerCity,outerTrees} from './exterior.js'
 import {avenue} from './avenue.js'
@@ -22,6 +24,7 @@ const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<720
 const ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}),scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.65,8500)
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false
 scene.fog=new T.FogExp2(0xcde3e6,.00025)
+const climate=weatherSystem(scene,cam,ren,mobile)
 const ctrl=new OrbitControls(cam,canvas);ctrl.enableDamping=true;ctrl.dampingFactor=.12;ctrl.screenSpacePanning=false;ctrl.minDistance=3.8;ctrl.maxDistance=3200;ctrl.minPolarAngle=.025;ctrl.maxPolarAngle=1.569
 const sun=new T.DirectionalLight(0xffebce,2.15),sky=new T.HemisphereLight(0xfffaff,0xd2cabb,1.6)
 scene.add(sun,sun.target,sky);sun.castShadow=true;sun.shadow.mapSize.setScalar(min(ren.capabilities.maxTextureSize,mobile?2048:4096))
@@ -854,6 +857,9 @@ for(let [x,z,w] of pairs){
   }
  }
 }
+for(const m of [white,masonry,cityMat,terra,grass,base.material,turf.material,sodMat])climate.coat(m,'surface')
+for(const m of [leafy,core,...sprigs])climate.coat(m,'leaf')
+climate.coat(asphalt,'street');climate.coat(paving,'pave')
 buildStreets()
 function plant(x,z,h,spacing=8){
  if(hypot(x-64,z-99)<15||hypot(x+81,z-99)<12||x>258||!inside(x,z,plan.edge)||!clear(x,z,Math.max(2.1,.32*h)))return
@@ -998,7 +1004,7 @@ for(let i=0;i<142;i++){
   if(h>1&&rnd()>.43)add(crown,leafy,0x528143,x+districts.hill[0]+21*sin(i*37),h,z+districts.hill[1]+18*sin(i*17),29,10,28,x)
  }
  g.setAttribute('color',new T.Float32BufferAttribute(co,3));g.computeVertexNormals()
- let o=mesh(g,material(0xffffff,{vertexColors:true}),... [districts.hill[0],0,districts.hill[1]],false);o.rotation.x=-PI/2
+ let o=mesh(g,material(0xffffff,{vertexColors:true}),... [districts.hill[0],0,districts.hill[1]],false);o.rotation.x=-PI/2;climate.coat(o.material,'surface')
 }
 
 const towerColors=[0xe5d8c6,0xc2bcb3,0xaca9a0,0xd5cbbe,0xb0b5b4,0xc4b19d]
@@ -1017,10 +1023,11 @@ function tower(x,z,w,h,d,c,rich){
   ao(x,z,w*2.2,d*2.3,0,-.01)
  }
 }
-outerCity({tower,towerColors,box,flat,material,cityMat,pool})
+outerCity({tower,towerColors,box,flat,material:c=>{const m=material(c);climate.coat(m,'surface');return m},cityMat,pool})
 outerTrees({tree})
 avenue({add,box,pole,line,tree,sign,pool,ao,asphalt,paving,masonry,cityMat,paneDark,glass,lit,white,leafy,crown,lantern,trim,cream,slate})
 
+neighbourhoods({box,add,local,tree,sign,pool,ao,pole,white,paving,glass,paneDark,masonry,lit,crown,leafy,cream,hip,lantern})
 const ripples=[]
 for(let i=0;i<165;i++){
  let x=-186+96*rnd(),z=132+106*rnd();if(!inside(x,z,plan.lake))continue
@@ -1157,7 +1164,7 @@ for(let {g,m,arr,col} of batches.values()){
  a.castShadow=m!==shadowMat&&m!==lit&&(!sprigs.includes(m)||!mobile&&m===sprigs[0])&&m!==warmPool;a.receiveShadow=m!==shadowMat&&m!==warmPool;scene.add(a)
 }
 batches.clear()
-const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{bottom:{value:new T.Color()},top:{value:new T.Color()},clouds:{value:clouds},dusk},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v; uniform vec3 top,bottom;uniform sampler2D clouds;uniform float dusk;
+const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{bottom:{value:new T.Color()},top:{value:new T.Color()},clouds:{value:clouds},dusk,rain:climate.rain,snow:climate.snow},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v; uniform vec3 top,bottom;uniform sampler2D clouds;uniform float dusk,rain,snow;
 void main(){
  vec3 n=normalize(v);
  vec2 uv=vec2(atan(n.z,n.x)/6.283+.5,.5+asin(clamp(n.y,-1.,1.))*.318);
@@ -1166,6 +1173,8 @@ void main(){
  vec3 base=mix(bottom,top,smoothstep(-.035,.46,n.y));
  vec3 color=mix(base,cloud*vec3(.84,1.02,1.19),k*.91*(1.-dusk));
  color+=vec3(1.,.615,.413)*smoothstep(.61,1.,dot(n,normalize(vec3(.9,.16,-.44))))*dusk*(1.-dusk)*2.9;
+ vec3 overcast=mix(bottom,top,smoothstep(.0,.63,n.y))*(.69+.34*cloud.r);
+ color=mix(color,overcast,max(rain,snow)*.94);
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }`})
@@ -1196,8 +1205,18 @@ const views=[
  ['城市远景',-79,9,-56,1660,-.83,.405,7],
  ['校园路网',-31,0,-63,1250,1.57,1.48,4],
  ['花园环岛',61,3.6,91,94,.395,.435,6],
- ['街心公园',439,3,-292,214,-1.02,.695,8]]
+ ['街心公园',439,3,-292,214,-1.02,.695,8],
+ ['路口信号',304,2.55,44,42,.64,.408,5],
+ ['礼让斑马线',405,1.48,44.72,24,1.26,.155,3],
+ ['校门过街',294,1.73,249.89,27,-.32,.199,3],
+ ['花园北街',424,4,-407,76,-1.565,.152,8],
+ ['公园南街',468,3,-194,57,1.72,.129,8],
+ ['艺文街',437,2.1,47,46,-1.72,.075,5],
+ ['南苑街',463,3,375,66,1.68,.125,5]]
 const icons={
+ clear:'M6 17a4 4 0 1 1 .7-7.94 5.6 5.6 0 0 1 10.8 1.64A3.2 3.2 0 1 1 18 17Z',
+ rain:'M5 15a4.2 4.2 0 1 1 1-8 6 6 0 0 1 11.4 1 3.7 3.7 0 0 1 1.6 7M10 13l-2 6m6-3-2 6m6-9-2 6',
+ snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-2-1-4m0 14 1-4-3-2m16 0-3 2 1 4m0-14-1 4 3 2',
  play:'M7 4v16l13-8Z',stop:'M8 5v14M16 5v14',day:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M18 18l1.5 1.5M5 19l1.5-1.5M18 6l1.5-1.5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',sunset:'M2 17h20M5 21h14M6 16a6 6 0 0 1 12 0M12 3v4M3 7l2 2M21 7l-2 2',moon:'M21 14A9 9 0 0 1 10 3 9 9 0 1 0 21 14Z',
  home:'M3 10l9-7 9 7v11H3ZM9 21v-8h6v8',plus:'M4 12h16M12 4v16',minus:'M4 12h16',
  pin:'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
@@ -1214,7 +1233,10 @@ function shadow(){
  Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:.5,far:4200});sun.shadow.camera.updateProjectionMatrix()
  ren.shadowMap.needsUpdate=true
 }
-const times=[['晴日','day',0xfff1d7,2.43,0xe1f0ff,1.38,0xd5e5e7,0x70b3e3,0xd3cabc,0x447b75],['落日','sunset',0xffaf67,2.87,0xf3cecf,1.13,0xfad5ba,0x8c9fc7,0xac9394,0xb99672],['夜景','moon',0x9fbbef,.69,0x95ace2,.59,0x253e67,0x060e28,0x403e67,0x22526a]]
+const times=[['白昼','day',0xfff1d7,2.43,0xe1f0ff,1.38,0xd5e5e7,0x70b3e3,0xd3cabc,0x447b75],['落日','sunset',0xffaf67,2.87,0xf3cecf,1.13,0xfad5ba,0x8c9fc7,0xac9394,0xb99672],['夜景','moon',0x9fbbef,.69,0x95ace2,.59,0x253e67,0x060e28,0x403e67,0x22526a]]
+const conditions=[['晴空','clear'],['雨天','rain'],['雪天','snow']]
+let weather=max(0,conditions.findIndex(c=>c[1]===options.get('weather')))
+conditions.forEach(([name,k],i)=>btn('#weather',name,icon(k)+'<span>'+name+'</span>',()=>{weather=i;setLight(light)}))
 function setLight(i){
  if(lake)lake.forceUpdate=true;light=i;dusk.value=[0,.44,1][i];warmPool.opacity=[0,.46,.95][i];let [,,sc,si,hc,hi,fc,tc,gc,wat]=times[i]
  direction.set(770,[1240,491,1020][i],[621,-617,258][i]).normalize().multiplyScalar(1900)
@@ -1222,7 +1244,20 @@ function setLight(i){
  scene.fog.color.set(fc);dome.material.uniforms.bottom.value.set(fc);dome.material.uniforms.top.value.set(tc)
  glass.emissiveIntensity=[0,.24,.92][i];lit.emissiveIntensity=[.02,1.5,3][i];pond.color.set(wat);glint.material.opacity=[.48,.3,.12][i]
  Array.from($('#time').children).forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)})
- shadow()
+  canvas.dataset.weather=conditions[weather][1]
+  Array.from($('#weather').children).forEach((b,j)=>{b.classList.toggle('on',weather===j);b.setAttribute('aria-pressed',weather===j)})
+  if(weather){
+   const rain=weather===1
+   sun.intensity*=rain?.35:.52
+   sky.intensity*=rain?.91:1.04
+   sky.color.lerp(new T.Color(0xc9d7e9),.39)
+   sun.shadow.intensity=rain?.42:.53
+   scene.fog.color.set((rain?[0x96acb7,0xbc9e92,0x263853]:[0xdae5ea,0xe5c5ae,0x364766])[i])
+   dome.material.uniforms.bottom.value.copy(scene.fog.color)
+   dome.material.uniforms.top.value.set((rain?[0x475d70,0x61596a,0x0c1929]:[0x8cabc4,0xcb9989,0x1a2945])[i])
+   if(i===0){glass.emissiveIntensity=.14;lit.emissiveIntensity=.7;warmPool.opacity=.15}
+  }else sun.shadow.intensity=1
+  shadow()
 }
 times.forEach(([name,k],i)=>btn('#time',name,icon(k)+'<span>'+name+'</span>',()=>setLight(i)))
 
@@ -1242,6 +1277,11 @@ function pose(i){
  }else{
   const portrait=[3,5,7,15,16,17,18,19].includes(i)
   r*=max(1,min(portrait?1.3:2.2,.84/asp))
+  if(i>=24&&asp<.85){r=views[i][4]*1.24;e+=.062;if(i===24){a=.39;x=300.35;z=45;r=59}
+   if(i===25)a=1.42
+   if(i===26){a=-.16;x=297.7;r=36}
+   if(i===27)r=64
+   if(i===29){a=-1.632;r=46;e=.16}}
   if(i===4&&asp<1){r=109;a=2.963;e=.139}
   if(i===6)r=asp<.75?40:38
   if(i===3&&asp<.83){r=78;e=.073;z=286.75}
@@ -1255,7 +1295,7 @@ function get(){let d=cam.position.clone().sub(ctrl.target);return {v:ctrl.target
 function move(i,instant=false){
  current=i;dragged=false;let b=pose(i),a=get()
  if(instant){tween=null;put(b);ctrl.update();shadow();canvas.dataset.view=views[i][0]}
- else{canvas.dataset.view="";b.a=a.a+atan2(sin(b.a-a.a),cos(b.a-a.a));tween={a,b,start:now,dur:tour?3.1:1.65}}
+ else{canvas.dataset.view="";b.a=a.a+atan2(sin(b.a-a.a),cos(b.a-a.a));tween={a,b,street:current>=24||a.v.x>310,start:now,dur:tour?3.1:1.65}}
  places.forEach((el,j)=>{el.classList.toggle('on',i===j);el.setAttribute('aria-pressed',i===j)})
  let el=places[i],l=$('#places');l.scrollTo({left:el.offsetLeft-l.offsetLeft-l.clientWidth/2+el.clientWidth/2,behavior:instant?'instant':'smooth'})
  next=now+7.5;$('#status').hidden=!tour;$('#status').textContent='巡游中　·　'+views[i][0]
@@ -1265,7 +1305,7 @@ function toggle(v){
  if(v)move(order[(order.indexOf(current)+1)%order.length])
 }
 function choose(i){toggle(false);move(i)}
-const order=[0,15,16,17,21,22,18,19,23,20,3,1,2,5,6,7,4,9,10,11,8,12,13,14],places=[]
+const order=[0,15,16,17,21,22,18,24,25,26,19,29,30,27,28,23,20,3,1,2,5,6,7,4,9,10,11,8,12,13,14],places=[]
 for(let i of order){let s=views[i][0];places[i]=btn('#places',s,s,()=>choose(i));places[i].dataset.id=i}
 $('#places').addEventListener('wheel',ev=>{if(abs(ev.deltaY)>abs(ev.deltaX)){ev.preventDefault();$('#places').scrollLeft+=ev.deltaY}},{passive:false})
 const badges=[2,6,8,4,5,3,12,11,10,9,1,13,14,7].map(i=>[i,btn('#pins',views[i][0],views[i][0],()=>choose(i),'pin')])
@@ -1302,19 +1342,20 @@ function draw(t){
  let dt=min(.24,(t-prev)*.001);prev=t;now+=dt
  if(tour&&now>=next)move(order[(order.indexOf(current)+1)%order.length])
  if(tween){
-  let {a,b,start,dur}=tween,u=min(1,(now-start)/dur),s=u*u*(3-2*u),lift=sin(PI*s)*min(340,a.v.distanceTo(b.v)*.45)
+  let {a,b,start,dur}=tween,u=min(1,(now-start)/dur),s=u*u*(3-2*u),lift=sin(PI*s)*min(340,a.v.distanceTo(b.v)*.45+(tween.street?42:0))
   put({v:a.v.clone().lerp(b.v,s),a:a.a+(b.a-a.a)*s,r:a.r+(b.r-a.r)*s+lift,e:a.e+(b.e-a.e)*s+lift*.00064})
   if(u===1){tween=null;ctrl.update();shadow();canvas.dataset.view=views[current][0]}
  }else{
   if(tour&&current<15) {let g=get();g.a+=dt*.045;put(g)}
   ctrl.update()
-  const q=ctrl.target,dx=clamp(q.x,-550,320)-q.x,dz=clamp(q.z,-755,585)-q.z
+  const q=ctrl.target,dx=clamp(q.x,-550,675)-q.x,dz=clamp(q.z,-755,585)-q.z
   if(dx||dz){q.x+=dx;q.z+=dz;cam.position.x+=dx;cam.position.z+=dz}
  }
  if(lake){lake.visible=cam.position.distanceTo(new V(-137,0,175))<395;lake.material.uniforms.phase.value=now;lake.material.uniforms.color.value.copy(pond.color)}
- scene.fog.density=.00056/(1+cam.position.y*.00143);cam.near=max(.18,min(19,cam.position.y*.025));cam.updateProjectionMatrix()
+ scene.fog.density=[.00056,.00268,.0021][weather]/(1+cam.position.y*(weather?.006:.00143));cam.near=max(.18,min(19,cam.position.y*.025));cam.updateProjectionMatrix()
  dome.position.copy(cam.position)
- live(now,light)
+ live(now,light,weather)
+ climate.update(now,weather,lake)
  ripples.forEach(([x,z,p],i)=>{temp.position.set(x,.24,z+sin(now+p)*.37);temp.rotation.set(0,.14,0);temp.scale.set(.31+.29*sin(now*1.5+p),.009,.041);temp.updateMatrix();glint.setMatrixAt(i,temp.matrix)})
  glint.instanceMatrix.needsUpdate=true
  ren.render(scene,cam);label();loading.hidden=true
