@@ -23,12 +23,12 @@ def encode(k):
   cmd+=inp(j)
   graph+=f'[new];[1:v]trim=start_frame={(shots[j][1]-1)*60},settb=1/60,setpts=N,format=yuv420p[old];[old][new]xfade=duration=1:offset=0'
  grade=['1.043:0.001:1.043','1.025:-0.007:1.064','1.035:0.021:1.06','1.024:0.018:1.04','1.039:0.004:1.018','1.043:0.002:1.04'][n]
- graph+=f',eq={grade},zscale=matrixin=170m:matrix=709,format=yuv420p,setpts=PTS+{t}/TB,ass=temp/neutral/labels.ass,setpts=PTS-STARTPTS'
- if i==0:graph+=',fade=t=in:d=1.35'
+ graph+=f',eq={grade},zscale=matrixin=170m:matrix=709,format=yuv420p,setpts=PTS+{t}/TB,ass={d.as_posix() if (d/"labels.ass").exists() else "temp/neutral"}/labels.ass,setpts=PTS-STARTPTS'
+ if i==0:graph+=',fade=t=in:d=0.32' if d.name=='reel' else ',fade=t=in:d=1.35'
  if i==18:graph+=',fade=t=out:st=10:d=2'
  graph+=',format=yuv420p[v]'
  tmp=d/'encoding.mp4'
- cmd+=['-filter_complex',graph,'-map','[v]','-frames:v',str(seconds*60),'-r','60','-an','-c:v','hevc_nvenc','-profile:v','main10','-highbitdepth','1','-preset','p7','-tune','hq','-multipass','fullres','-rc','vbr','-b:v','110M','-maxrate','175M','-bufsize','220M','-spatial-aq','1','-aq-strength','5','-temporal-aq','1','-g','120','-bf','3','-tag:v','hvc1','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-progress',str(d/'state.txt'),str(tmp)]
+ cmd+=['-filter_complex',graph,'-map','[v]','-frames:v',str(seconds*60),'-r','60','-an','-c:v','hevc_nvenc','-profile:v','main10','-highbitdepth','1','-preset','p7','-tune','hq','-multipass','fullres','-rc','vbr','-b:v','118M' if d.name=='reel' else '110M','-maxrate','175M','-bufsize','220M','-spatial-aq','1','-aq-strength','5','-temporal-aq','1','-g','120','-bf','3','-tag:v','hvc1','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-progress',str(d/'state.txt'),str(tmp)]
  print('encoding',i,t,seconds,flush=True)
  sp.run(cmd,check=True)
  m=meta(tmp)
@@ -47,4 +47,3 @@ if __name__=='__main__':
  assert int(m['nb_frames'])==18840 and abs(float(m['duration'])-314)<.002,m
  (d/'master.mp4').replace(out)
  print('done')
-

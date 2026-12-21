@@ -38,5 +38,4 @@ s=s[:s.index("let raw=")]+"""sock.send(a);count++
 s=patch(s,('if(pending.length>=12)await Promise.all(pending.splice(0))','while(sock.bufferedAmount>16000000)await new Promise(ok=>setTimeout(ok,5))'),('await Promise.all(pending);',"await new Promise(ok=>{sock.onmessage=ok;sock.send('done')});"))
 s=s.replace('})()','})().then(()=>process.exit(0))')
 put('run.cjs',s)
-sp.run(['node','temp/uhd/run.cjs',*sys.argv[1:]],check=True)
-
+if __name__=='__main__':sp.run(['node','temp/uhd/run.cjs',*sys.argv[1:]],check=True)

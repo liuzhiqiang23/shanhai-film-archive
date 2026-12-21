@@ -22,3 +22,16 @@ python -B flight/uhd/assemble.py
 可选的局部对比使用 Pillow、NumPy、SciPy，还需要自行准备有权使用的双声道 48 kHz 浮点音频 temp/neutral/music.wav，长度至少 30 秒。运行 python -B flight/uhd/compare.py。左侧放大上一版的 480 × 480 裁切，右侧展示相同位置的 960 × 960 原生像素。两版时间采样不同，运动对象可能存在位置差异。
 
 全画幅样片可在完成合成并准备上述声音文件后运行 python -B flight/uhd/sample.py 生成。它从四个成片镜头选取 8、8、8 和 6 秒，视频流直接复制。
+
+## 四季剪辑版
+
+[升级版成片](https://github.com/liuzhiqiang23/shanhai-film-archive/releases/tag/campus-seasons-4k60-v4) 沿用 314 秒音轨，分成 36 个镜头。在准备好上述依赖、声音和字幕文件后，运行以下命令。
+
+~~~powershell
+python -B flight/uhd/edition.py
+python -B flight/uhd/deliver.py
+~~~
+
+完整工程会通过 render.py 和 study.py 在 temp 下生成临时脚本。edition.py 重新渲染全部镜头，deliver.py 用 NVENC P7 编码并复制原配乐版的音轨。成片位于 film/Campus-Seasons-4K60.mp4。请在全新的 temp/reel 目录中制作，崩溃后可从已完成的镜头继续。封面使用深度图重建的白模明暗，转入彩色材质。林荫道增加秋色和草丛，图书馆镜头降低高度。球场增加四组投光灯、看台座椅和球网，夜景之后叠化到雪景。
+
+镜头设计参考 [TTLJS 的南京邮电大学校园短片](https://www.douyin.com/video/7721602162777754915)。本片使用自己的 Three.js 校园模型，没有剪入参考视频内容。可选的四镜头构图测试使用 study.py render 和 autumn.py，需要上述 music.wav 和 ambience.wav。
