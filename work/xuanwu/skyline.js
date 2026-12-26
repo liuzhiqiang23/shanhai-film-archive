@@ -1,4 +1,5 @@
 import * as T from 'three'
+import district from './data/district.json'
 import {park,scene,mat,Surface,eachLine,tile,tau,night,group,batch,block,beam,ball,glow,skyMap,wet,snow} from './world.js'
 
 // A separate seed keeps changes to the city from rearranging the park.
@@ -24,9 +25,41 @@ function inset(p,f){
  const [x,z]=center(p)
  return p.map(([u,v])=>[x+(u-x)*f,z+(v-z)*f])
 }
+// Lake-facing pair on Zhongyang Road. Retain the two surveyed footprints
+// and vary the stepped top, mullions and plant screens inside them.
+function towers(pts,y,z){
+ const setback=z< -250?.886:.928
+ const wing=inset(pts,setback),top=inset(pts,.753)
+ const ledge=(shape,dy,h,d,m)=>{
+  eachLine(shape.concat([shape[0]]),(x,z,u,v,l,a)=>{
+   block(fittings,m,(x+u)/2,dy,(z+v)/2,l+.45,h,d,a)
+  })
+ }
+ section(pts,1.55,19,.447)
+ section(pts,19,y-18,.957)
+ section(wing,y-18,y-5,.957)
+ section(top,y-5,y,.84)
+ for(let dy=20;dy<y-18;dy+=12){
+  ledge(pts,dy,1.06,1.24,0xc9d5db)
+  if((dy-20)%48===0)ledge(pts,dy+1.38,1.68,1.17,dark)
+ }
+ for(const [ring,h] of [[pts,y-18],[wing,y-5],[top,y]]){
+  ledge(ring,h-.9,2,1.31,0xb2c0c6)
+  ledge(ring,h+.14,.61,1.59,cool)
+ }
+ eachLine(pts.concat([pts[0]]),(x,z,u,v,l,a)=>{
+  const n=Math.ceil(l/7.3)
+  for(let j=0;j<n;j++){
+   const s=j/n,w=j?.58:1.34
+   block(fittings,j?trim:cool,x+(u-x)*s,(y+1)/2,z+(v-z)*s,w,y-37,1.51,a)
+  }
+ })
+}
 function building(pts,h,local,distant=false){
  const y=1.61+h,[x,z]=center(pts)
- const style=local?.032:h>92?.44+roll()*.54:.075+roll()*(h>45?.838:.465)
+ if(!local&&!distant&&h===180&&x< -1500&&z<0)return towers(pts,y,z)
+ let style=local?.032:h>92?.44+roll()*.54:.075+roll()*(h>45?.838:.465)
+ if(!distant&&z< -630&&h>115)style=x> -1500?.887:x< -1635?.475:.63
  const r=Math.min(...pts.map(([u,v])=>Math.hypot(x-u,z-v)))
  const tall=h>67&&r>8
  const cut=tall&&roll()>.56?Math.floor(h*(.024+roll()*.084)):0
@@ -60,10 +93,31 @@ function building(pts,h,local,distant=false){
    return
  }
  if(!tall&&h<22)return
+ if(!distant&&h>115&&z< -630){
+  const porcelain=x> -1500
+  const rib=porcelain?0xabc2c6:0x536773
+  const step=porcelain?7.89:13.67
+  eachLine(pts.concat([pts[0]]),(x,z,u,v,l,a)=>{
+   for(let dy=14;dy<body-3;dy+=step)
+    block(fittings,rib,(x+u)/2,dy,(z+v)/2,l+.32,porcelain?.93:1.67,1.03,a)
+   if(l>5&&porcelain)block(fittings,cool,x,body*.5,z,1.28,body,1.11,a)
+  })
+ }
  const crown=cut?inset(pts,.67+roll()*.23):pts
  if(cut)section(crown,body,y,style)
  if(tall){
   section(inset(pts,1.008),body-2.1,body+.2,.13,false)
+  if(!distant&&h>78&&pts.length<=10){
+   const podium=8+(r%7)
+   for(const level of [podium,body-5.17])eachLine(pts.concat([pts[0]]),(x,z,u,v,l,a)=>{
+    block(fittings,level===podium?trim:dark,(x+u)/2,level,(z+v)/2,l+.8,1.56,1.36,a)
+   })
+   const terrace=inset(crown,.56)
+   section(terrace,y,y+3.63,.35)
+   eachLine(terrace.concat([terrace[0]]),(x,z,u,v,l,a)=>{
+    for(let j=0;j<4;j++)block(fittings,trim,(x+u)/2,y+j+.45,(z+v)/2,l+.57,.42,.86,a)
+   })
+  }
   if(!distant){
    const rib=style>.66?trim:dark
    eachLine(pts.concat([pts[0]]),(x,z,u,v,l,a)=>{
@@ -85,6 +139,14 @@ function building(pts,h,local,distant=false){
  }
 }
 for(const list of park.buildings)building(...list)
+// Inferred residential infill is kept separate from surveyed data.
+for(const [pts,h] of district){
+ const [x,z]=center(pts)
+ const s=.5+.5*Math.sin(x*3.3+z)
+ section(pts,1.53,h+1.61,h>43?.54+s*.22:.12+s*.31)
+ section(inset(pts,.77),h+1.61,h+3.22,.175)
+ for(let i=-1;i<2;i++)block(fittings,dark,x+i*9,h+3.44,z,2.82,1.65,3.42)
+}
 // Beyond the mapped blocks, align ensembles to a street grid. Keep the east
 // open toward Zijinshan and drop the average roofline behind the city wall.
 for(let i=-59;i<=27;i++)for(let j=-55;j<=58;j++){
@@ -93,11 +155,15 @@ for(let i=-59;i<=27;i++)for(let j=-55;j<=58;j++){
  const r=Math.hypot(x,z)
  if(r<2360||r>4950||Math.abs(x)<2170&&Math.abs(z)<2240||x>1725||x>1100&&z>-1980||roll()<.21)continue
  const k=Math.exp(-((x+2140)**2+(z-2160)**2)/970000)+.66*Math.exp(-((x+2600)**2+(z+890)**2)/610000)+.57*Math.exp(-((x+400)**2+(z-3300)**2)/630000)
- const h=11+roll()*27+roll()**2.34*(33+188*k)
+ const avenue=.5+.5*Math.sin(i*.64+j*.29+Math.sin(j*.39))
+ const gap=1-.69*Math.exp(-((x+2770)**2+(z-300)**2)/530000)
+ const h=9+roll()*21+roll()**2.17*(26+204*k)*(.48+.67*avenue)*gap
  const w=12+roll()*16,d=12+roll()*13,edge=roll()>.4?w*.34:.02
- const tower=[[-w+edge,-d],[w,-d],[w,d-edge],[w-edge,d],[-w,d],[-w,-d+edge]]
+ const tier=roll()
+ const tower=tier>.88&&h>65?Array.from({length:10},(_,p)=>[w*Math.cos(p*tau/10),d*Math.sin(p*tau/10)]):tier<.41?[[-w,-d],[w,-d],[w,d],[-w,d]]:[[-w+edge,-d],[w,-d],[w,d-edge],[w-edge,d],[-w,d],[-w,-d+edge]]
  const layout=(pts)=>pts.map(([u,v])=>[x+u*c-v*s,z+u*s+v*c])
  building(layout(tower),h,0,true)
+ if(tier>.71&&h>81)section(layout(inset(tower,.67)),h+1.6,h+5+8*tier,.682)
  if(h>71)building(layout([[-w,28],[w,28],[w,36],[-w,36]]),15,0,true)
 }
 // Zifeng: chamfered triangular plan, two wrapping wings, recessed atrium,
@@ -112,7 +178,8 @@ function frame(outline,lo,hi,style,levels){
    block(fittings,dark,(x+u)/2,y,(z+v)/2,l+.5,3.8,1.48,a)
    block(fittings,cyan(y),(x+u)/2,y+1.9,(z+v)/2,l+.62,1.08,1.95,a)
   }
-  const n=Math.ceil(l/5)
+  const n=Math.ceil(l/4.25)
+  for(let j=lo+7;j<hi-2;j+=14.8)block(fittings,0x3e5665,(x+u)/2,j,(z+v)/2,l+.41,.95,1.22,a)
   for(let i=0;i<n;i++)block(fittings,i===0?cool:trim,x+(u-x)*i/n,(lo+hi)*.5,z+(v-z)*i/n,i===0?1.8:.49,hi-lo,i===0?1.8:.63,a)
  })
 }
@@ -164,7 +231,10 @@ windows.onBeforeCompile=s=>{
  float slab=band(cell.y+.03,mix(.185,.093,glass),aa.y);
  float edge=min(cell.x,tower.y-cell.x);
  float frame=max(1.-smoothstep(.14,.36,edge),band(cell.x*.25,.028,aa.x*.25));
+ float twin=1.-step(.00001,abs(style-.957));
  float pane=(1.-jamb)*(1.-slab)*(1.-frame*.81);
+ float blind=mix(step(.76,rnd)*step(fract(cell.y),.19+.48*wing),.096,distant);
+ float beamEdge=band(cell.x*.125,.019,aa.x*.125);
  vec3 ray=normalize(wp-cameraPosition);
  vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));
  vec3 r=reflect(ray,N);
@@ -175,11 +245,21 @@ windows.onBeforeCompile=s=>{
  float lift=smoothstep(.01,.32,abs(ray.y)+vein+ht*.09);
  vec3 glassTint=mix(vec3(.026,.056,.096),vec3(.135,.254,.306),hue);
  vec3 glazing=mix(glassTint,vec3(.39,.55,.62),lift*(.41+.52*shine));
- glazing*=.65+wing*.39+.38*mix(rnd,.5,distant)+floorTint*.105;
+ vec2 district=vec2(floor(coords.x*228.),floor(style*713.));
+ float roof=.02+.093*hashCity(district)+.032*hashCity(floor(district*.16667));
+ float opening=smoothstep(roof-.015,roof+.016,r.y+.087*ht);
+ glazing=mix(glazing,vec3(.029,.163,.253)*(.72+.83*lift),twin);
+ glazing*=(.6+wing*.42+.42*mix(rnd,.5,distant)+floorTint*.105)*(.56+.59*opening);
+ glazing+=vec3(.11,.098,.072)*blind;
+ glazing+=vec3(.062,.087,.115)*clouds*(.54+.46*lift)*glass;
  vec3 walls=mix(vec3(.206,.239,.26),vec3(.72,.655,.551),hue);
  walls=mix(walls,mix(vec3(.063,.081,.108),vec3(.32,.41,.43),hue),glass);
  float rim=band(cell.y*.16667,.023,aa.y*.16667);
  walls*=1.-.49*rim;
+ walls=mix(walls,vec3(.41,.555,.65),twin*.84);
+ float sill=band(cell.y-.18,.037,aa.y);
+ walls*=1.-.46*sill*(1.-glass);
+ walls+=beamEdge*glass*.109;
  walls+=vec3(.143)*frame;
  diffuseColor.rgb=mix(walls,glazing,pane);
  diffuseColor.rgb*=.65+.35*smoothstep(2.,36.,wp.y);
@@ -188,10 +268,14 @@ windows.onBeforeCompile=s=>{
   diffuseColor.rgb=mix(vec3(.044,.089,.088),vec3(.817,.766,.657),panel);
   pane=1.-panel;
  }
- float lamp=mix(step(.86-.39*floorTint,rnd),.29,distant);
+ float lamp=mix(step(.919-.47*floorTint,rnd),.24+.08*wing,distant);
+ lamp*=.75+.25*wing;
+ float crown=glass*smoothstep(.87,.993,ht)*(1.-step(.82,hue));
  vec3 daylight=(.015+.18*shine)*(.54+lift)*mix(vec3(.22,.364,.49),clouds,.63)*(1.-darkness)*(.95-.32*rainy);
  vec3 indoor=mix(vec3(.99,.53,.19),vec3(.48,.73,.98),step(.69,floorTint))*(.85+.47*wing);
- vec3 room=(daylight+indoor*lamp*darkness*(.87+.85*rnd)) *pane;
+ vec3 room=(daylight*(.58+.52*opening)+indoor*lamp*darkness*(.74+.87*rnd)*(1.-.67*blind))*pane;
+ room+=darkness*crown*(.053+.19*beamEdge)*mix(vec3(.21,.54,1.),vec3(1.,.48,.19),step(.65,hue));
+ room+=darkness*.11*vec3(.29,.64,1.)*twin*(1.-slab);
  `).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=room;')
 }
 city.draw(windows).geometry.setAttribute('style',new T.Float32BufferAttribute(facades,4))

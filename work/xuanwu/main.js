@@ -2,6 +2,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {camera,renderer,clock,park,params,lite,V,clamp,lerp,pi} from './world.js'
 import {atmosphere,render,resize} from './atmosphere.js'
 import './land.js'
+import {cullPlants} from './botany.js'
 import './garden.js'
 import {life,barge} from './life.js'
 import {soundscape} from './sound.js'
@@ -22,7 +23,8 @@ const views=[
  ['全景','五洲全景','从空中看，湖与城相拥',[76,2980,1600],[0,0,-125]],
  ['画舫','画舫听风','随一叶舟，看梁洲从水上经过',[-667,4.48,-988],[-658,1.56,-971]],
  ['花径','樱洲 · 花径','穿过树影，去樱桥看水',[-662.21,3.35,-271.86],[-660.42,3.65,-296.7]],
- ['柳岸','环洲 · 柳岸','沿湖散步，柳枝在风里轻摇',[-593.65,3.27,155.02],[-628.11,3.58,136.8]]
+ ['柳岸','环洲 · 柳岸','沿湖散步，柳枝在风里轻摇',[-593.65,3.27,155.02],[-628.11,3.58,136.8]],
+ ['小叙','湖畔 · 小叙','柳下闲谈，身后是湖光城影',[-601.19,3.16,157.05],[-602,2.92,159]]
 ]
 const controls=new OrbitControls(camera,renderer.domElement)
 controls.maxPolarAngle=pi*.56
@@ -65,7 +67,7 @@ function drawMap(){
  views.forEach(([name,,,eye,p],i)=>{
   if(i===12)return
   const [x,z]=project(i===8?[-219,0,220]:p)
-  const [tx,ty]=[[415,378],[69,433],[123,365],[226,476],[147,316],[155,229],[266,217],[378,266],[370,490],[250,641],[67,584],[270,66],null,[106,190],[280,420],[177,520]][i]
+  const [tx,ty]=[[415,378],[69,433],[123,365],[226,476],[147,316],[155,229],[266,217],[378,266],[370,490],[250,641],[67,584],[270,66],null,[106,190],[280,420],[177,520],[278,550]][i]
   pins[i]=[tx,ty,x,z]
   ctx.strokeStyle='#fcf1c5aa';ctx.lineWidth=1.7
   ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(tx,ty+(ty>z?-24:10));ctx.stroke()
@@ -106,6 +108,7 @@ function select(i,initial=false,auto=false){
  if(innerWidth<innerHeight&&i===6){
   end.set(-632,2.3,-953);target.set(-636,5.61,-916)
  }
+ if(innerWidth<innerHeight&&i===16)end.sub(target).multiplyScalar(1.93).add(target)
  if(innerWidth<innerHeight&&i===5)end.set(-647,4.25,-957)
  if(innerWidth<innerHeight&&i<14&&i!==6&&i!==5)end.sub(target).multiplyScalar(i===12?1.7:i===1?1.46:i===4?1.65:1.3).add(target)
  $('h1').textContent=title;$('#verse').textContent=verse
@@ -175,6 +178,7 @@ function tick(now){
   camera.lookAt(controls.target)
  }
  camera.near=clamp(camera.position.y*.037,.11,180);camera.updateProjectionMatrix()
+ cullPlants(camera.position)
  life(clock.value,time,weather)
  render()
  if(++frames===2)$('#loading').hidden=true

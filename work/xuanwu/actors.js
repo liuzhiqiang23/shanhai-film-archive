@@ -6,6 +6,8 @@ import hannah from './actors/hannah.glb'
 import mei from './actors/mei.glb'
 import ethan from './actors/ethan.glb'
 import leo from './actors/leo.glb'
+import carlos from './actors/carlos.glb'
+import emma from './actors/emma.glb'
 
 const V=T.Vector3,Q=T.Quaternion,loader=new GLTFLoader()
 function aim(b,child,goal){
@@ -37,12 +39,16 @@ async function load(src){
   if(!o.isMesh)return
   o.frustumCulled=false;o.receiveShadow=true
   let m=o.material
-  if(m.name.endsWith('opacity')){m.alphaTest=.34;m.transparent=false;m.depthWrite=true}
+  if(m.name.endsWith('opacity')){m.alphaTest=.27;m.side=T.DoubleSide;m.alphaToCoverage=true;m.transparent=false;m.depthWrite=true}
   if(m.map)m.map.anisotropy=4
   if(m.normalMap)m.normalScale.multiplyScalar(.78)
-  m.roughness=m.name.endsWith('_head')?.77:.90
+  m.roughness=m.name.endsWith('_head')?.63:.90
  })
- return {scene,walk,idle,stride}
+ const skin=scene.getObjectByName('Body').geometry
+ const neutral=new T.BufferGeometry()
+ neutral.index=skin.index
+ neutral.attributes={...skin.attributes}
+ return {skin,neutral,scene,walk,idle,stride,talk:animations.find(c=>c.name==='Talk')}
 }
 function actor(data,id){
  const root=clone(data.scene),mixer=new T.AnimationMixer(root)
@@ -54,6 +60,18 @@ function actor(data,id){
  root.traverse(o=>{
   if(!o.isMesh)return
   o.material=o.material.clone()
+  if(o.material.name.endsWith('_head')){
+   o.material.customProgramCacheKey=()=> 'porcelain'
+   o.material.onBeforeCompile=sh=>{
+    sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+     vec3 skin=diffuseColor.rgb;
+     float flesh=smoothstep(.013,.099,skin.r-skin.b);
+     float contour=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
+     outgoingLight+=skin*hemisphereLights[0].skyColor*(flesh*vec3(.089,.061,.056)+contour*vec3(.19,.097,.063));
+     #include <opaque_fragment>
+    `)
+   }
+  }
   if(o.name.startsWith('Outfit')){
    outfits.push(o.material)
    o.material.customProgramCacheKey=()=> 'outfit-'+o.material.name
@@ -63,7 +81,7 @@ function actor(data,id){
      #include <begin_vertex>
      restPose=position;
      float sleeve=smoothstep(.09,.21,position.y)*(1.-smoothstep(1.41,1.52,position.y));
-     transformed+=normal*(winter*.017*sleeve);
+     transformed+=normal*(winter*.012*sleeve);
     `)
     sh.fragmentShader='uniform float winter; uniform vec3 jacket; varying vec3 restPose;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
@@ -73,13 +91,16 @@ function actor(data,id){
      float clothMask=${o.material.name.startsWith('f003')?'smoothstep(.012,.048,dye.b-dye.g)':o.material.name.startsWith('f006')?'smoothstep(.018,.06,dye.g-dye.r)*(1.-smoothstep(.0,.045,dye.b-dye.g))':o.material.name.startsWith('m002')?'(1.-smoothstep(.075,.16,dye.r-dye.g))': '1.-smoothstep(.004,.032,dye.r-dye.b)'};
      float level=${o.material.name.startsWith('m002')?'1.57':o.material.name.startsWith('f006')?'3.4':o.material.name.startsWith('m013')?'8.6':'6.1'};
      clothMask*=smoothstep(.655,.81,y0);
+     ${/^(f001|m011)/.test(o.material.name)?'clothMask=0.;':''}
      diffuseColor.rgb=mix(dye,jacket*min(yarn*level,1.67),clothMask);
      if(winter>.5){
       float y=restPose.y;
       float cloth=.84+.21*length(diffuseColor.rgb);
       vec3 hue=y<.907?vec3(.052,.077,.109):jacket;
       if(y>.9&&abs(restPose.x)<.004)hue*=.41;
-      hue*=.948+.05*smoothstep(.0,.07,fract(y*10.3));
+      hue*=.937+.07*smoothstep(.0,.07,fract(y*10.3));
+      hue*=.84+.22*min(1.,3.*yarn)+.043*sin(121.*y+sin(restPose.x*45.)*3.);
+      hue*=1.-.25*exp(-abs(sin(14.*y))*12.);
       float mask=smoothstep(.096,.184,y)*(1.-smoothstep(1.372,1.48,y)*(1.-smoothstep(.061,.115,abs(restPose.x))));
       diffuseColor.rgb=mix(diffuseColor.rgb,hue*cloth,mask);
      }
@@ -89,7 +110,7 @@ function actor(data,id){
  })
  const frame=new T.Group()
  frame.add(root)
- const walk=mixer.clipAction(data.walk),idle=mixer.clipAction(data.idle)
+ const walk=mixer.clipAction(data.walk),idle=mixer.clipAction(data.idle),talk=mixer.clipAction(data.talk)
  const limbs=['Left','Right'].map((side,i)=>({
   upper:bone(side+'UpLeg'),shin:bone(side+'Leg'),foot:bone(side+'Foot'),toe:bone(side+'ToeBase'),
   arm:bone(side+'Arm'),elbow:bone(side+'ForeArm'),hand:bone(side+'Hand'),s:i===0?1:-1
@@ -103,6 +124,20 @@ function actor(data,id){
  drop.rotation.x=-Math.PI/2
  frame.add(drop)
  const torso=bone('Spine'),head=bone('Head')
+ const gripBones=['Index','Middle','Ring','Pinky','Thumb'].map(f=>[1,2,3].map(n=>bone('RightHand'+f+n)))
+ function grip(b){
+  // The handle runs from the little finger to the index finger, across the palm.
+  const forward=new V(.026,.205,.96).normalize(),up=new V(0,1,0)
+  const inward=up.clone().cross(forward).normalize()
+  const knuckle=forward.clone().cross(inward)
+  b.hand.quaternion.copy(b.hand.parent.getWorldQuaternion(new Q()).invert().multiply(new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(forward,inward,knuckle))))
+  for(const [j,row] of gripBones.entries()){
+   if(j===4){row[1].rotateZ(.25);row[2].rotateZ(.46);continue}
+   for(let i=0;i<3;i++)row[i].rotation.set(0,(j-1.5)*.031,[1.21,1.27,.91][i]+.031*j)
+  }
+  b.hand.updateWorldMatrix(false,true)
+  return b.hand.localToWorld(new V(.081,.034,-.006))
+ }
  function groundShade(a,light,distance){
   drop.visible=distance<37
   if(!drop.visible)return
@@ -159,37 +194,56 @@ function actor(data,id){
  const stud=new T.Mesh(new T.CylinderGeometry(.008,.015,.068,8),rim)
  stud.position.y=.238;hood.add(stud)
  frame.add(hood)
- const scarf=new T.Mesh(new T.TorusGeometry(.13,.048,8,20),new T.MeshStandardMaterial({color:[0xb99560,0xc8b6a3,0x626677,0x913c38][id%4]}))
- scarf.rotation.x=Math.PI/2
+ const scarf=new T.Mesh(new T.TorusGeometry(.094,.037,12,28),new T.MeshStandardMaterial({color:[0xb99560,0xc8b6a3,0x626677,0x913c38][id%4]}))
+ scarf.rotation.x=Math.PI/2+.14
+ scarf.scale.set(1,1.005,1.43)
  frame.add(scarf)
- walk.play();idle.play()
+ walk.play();idle.play();talk.play()
  function pose(x,y,z,a,h,p,t,light,distance,weather){
   const m=p.motion,weight=m?.blend||0
+  face.geometry=distance>15?data.neutral:data.skin
   for(let m of outfits)m.color.set(0xffffff)
   fabric.color.set(p.bag)
   scarf.material.color.set([0xb99560,0xc8b6a3,0x626677,0x913c38][p.serial%4])
   winter.value=+(weather===2)
   jacket.value.set(p.shirt)
   scarf.visible=!!winter.value
-  hood.visible=!!m&&weather===1
+  hood.visible=!!(m||p.pair)&&weather===1
   // The animation phase belongs to the walker, not to a temporarily assigned mesh.
   walk.setEffectiveWeight(weight)
-  idle.setEffectiveWeight(1-weight)
+  const turn=p.chat?T.MathUtils.smoothstep((p.serial%2?1:-1)*(Math.sin(t*.93)+.32*Math.sin(1.81*t)),.02,.64):0
+  const gesture=(.11+.63*turn)*(p.chat&&weather!==1?1:0)
+  talk.setEffectiveWeight(gesture)
+  talk.time=(t*.89+p.phase*data.talk.duration)%data.talk.duration
+  idle.setEffectiveWeight(1-weight-gesture)
   walk.time=((m?.dist||0)/(data.stride*h)+p.phase)%1*data.walk.duration
   idle.time=(t+p.phase*data.idle.duration)%data.idle.duration
   mixer.update(0)
   const phase=p.phase*5.6
-  if(face?.morphTargetInfluences){
+  if(face?.morphTargetInfluences&&distance<15){
    const pulse=(t+phase)%(2.84+1.68*p.phase)
    const blink=Math.exp(-((pulse-.32)**2)*393)
    const smile=.105+.093*Math.sin(t*.86+phase)+(p.chat?.26:0)
+   const gaze=.154*Math.tanh(3*Math.sin(t*1.13+phase)+.9*Math.sin(3.9*t))*(p.chat?.43:1)
+   const nod=.059*(Math.sin(t*1.71+phase)+.41)+(p.tilt||0)*.86
+   const jaw=turn*(.105+.083*Math.sin(17*t+phase)+.046*Math.cos(26*t))*(.72+.28*Math.cos(4.47*t))
    const shapes=face.morphTargetDictionary,weights=face.morphTargetInfluences
    for(const side of ['Left','Right']){
     weights[shapes['eyeBlink'+side]]=blink
-    weights[shapes['mouthSmile'+side]]=smile
+    weights[shapes['mouthSmile'+side]]=smile*(1.-jaw)
+    const q=(side==='Left'?1:-1)*gaze
+    weights[shapes['eyeLookIn'+side]]=Math.max(0,-q)
+    weights[shapes['eyeLookOut'+side]]=Math.max(0,q)
+    weights[shapes['eyeLookDown'+side]]=Math.max(0,nod)
+    weights[shapes['eyeLookUp'+side]]=Math.max(0,-nod)
+    weights[shapes['cheekSquint'+side]]=.32*smile+.05*blink
+    weights[shapes['browOuterUp'+side]]=.12*turn+.046*(1+Math.cos(t*2.89+phase))
+    weights[shapes['mouthStretch'+side]]=turn*.069*(1+Math.sin(12*t+phase))
    }
    weights[shapes.browInnerUp]=.07+.06*Math.cos(t*.72+phase)
-   weights[shapes.jawOpen]=p.chat?.13*Math.max(0,Math.sin(t*8.4+phase))*Math.max(0,Math.cos(t*1.32+phase)):0
+   weights[shapes.jawOpen]=Math.max(0,jaw)
+   weights[shapes.mouthFunnel]=.105*turn*(1+Math.cos(14*t+phase))
+   weights[shapes.mouthClose]=.123*turn*Math.max(0,Math.cos(18*t+phase))
   }
   // Solve in character space before applying the path's world transform.
   frame.position.set(0,0,0);frame.rotation.set(0,0,0);frame.scale.setScalar(1);root.position.set(0,0,0)
@@ -216,16 +270,20 @@ function actor(data,id){
    neck.rotateOnWorldAxis(new V(0,1,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert()),.26*turn+glance)
    root.updateMatrixWorld(true)
   }
-  if(!m)neck.rotateOnWorldAxis(new V(0,1,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert()),Math.sin(t*.71+phase)*.18)
+  if(!m)neck.rotateOnWorldAxis(new V(0,1,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert()),Math.sin(t*.71+phase)*(p.chat?.066:.18)+(p.look||0))
+  if(p.chat){
+   const axis=new V(1,0,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert())
+   neck.rotateOnWorldAxis(axis,(1.-turn)*.072*Math.sin(t*5.13+phase)*Math.sin(t*1.42)**4+(p.tilt||0))
+   root.updateMatrixWorld(true)
+  }
   if(hood.visible){
    const b=limbs[1],arm=b.arm.getWorldPosition(new V())
    let side=Math.sign(arm.x)
    aim(b.arm,b.elbow,new V(.245*side,arm.y-.281,.135))
    aim(b.elbow,b.hand,new V(.202*side,arm.y-.114,.311))
-   let hand=b.hand.getWorldPosition(new V()),elbow=b.elbow.getWorldPosition(new V())
-   hand.addScaledVector(hand.clone().sub(elbow).normalize(),.068)
+   const hand=grip(b)
    let tip=head.getWorldPosition(new V())
-   tip.set(tip.x+.059*side,tip.y+.412,tip.z+.059)
+   tip.set(tip.x+.124*side,tip.y+.391,tip.z+.245)
    let axis=tip.clone().sub(hand),length=axis.length()
    hood.position.copy(tip)
    hood.quaternion.setFromUnitVectors(new V(0,1,0),axis.normalize())
@@ -240,7 +298,7 @@ function actor(data,id){
   root.position.y=T.MathUtils.clamp(-low,-.072,.087)
   if(scarf.visible){
    scarf.position.copy(neck.getWorldPosition(new V()))
-   scarf.position.y+=root.position.y-.032
+   scarf.position.y+=root.position.y-.044
   }
   if(hood.visible)hood.position.y+=root.position.y
   pack.visible=p.pack&&!p.sit&&p.span>0
@@ -255,7 +313,7 @@ function actor(data,id){
  return {frame,pose}
 }
 export function students(scene,cam){
- const pools=[],src=[mei,ethan,hannah,leo]
+ const pools=[],src=[mei,ethan,hannah,leo,emma,carlos]
  let used=0
  Promise.all(src.map(load)).then(models=>{
   models.forEach(data=>pools.push({data,actors:[],count:0}))
@@ -267,7 +325,7 @@ export function students(scene,cam){
    if(!pools.length||used>=26)return false
    const d=(cam.position.x-x)**2+(cam.position.z-z)**2+(cam.position.y-y)**2
    if(d>65*65||d<.13)return false
-   let pool=pools[(p.serial+Math.floor(p.serial/5))%pools.length],i=pool.count++
+   let pool=pools[p.model??(p.serial%pools.length)],i=pool.count++
    if(!pool.actors[i]){
     let item=actor(pool.data,i*5+1)
     pool.actors.push(item);scene.add(item.frame)

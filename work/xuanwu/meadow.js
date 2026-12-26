@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {scene,park,tau,clock,lite,snow,mat,group,batch,block,eachLine,lerp,glow,cyl,beam} from './world.js'
+import {understory} from './botany.js'
 import {detailed} from './foliage.js'
 let seed=8192
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -52,6 +53,11 @@ function tufts(items,reed){
  const m=mat(0xffffff);m.vertexColors=true
  m.onBeforeCompile=sh=>{
   sh.uniforms.t=clock;sh.uniforms.ice=snow
+  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+   // Soft two-sided transmission through the blades.
+   outgoingLight+=hemisphereLights[0].skyColor*(diffuseColor.rgb*.36+vec3(.014,.022,.006));
+   #include <opaque_fragment>
+  `)
   sh.vertexShader='uniform float t,ice;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
@@ -135,6 +141,30 @@ for(const ring of park.rings)eachLine(ring,(x,z,u,v,L)=>{
   for(let i=0;i<3;i++)rushes.push([a+random()*1.14-.57,1.37,b+random()*1.14-.57,.38+random()*1.01])
  }
 })
+// Real multi-leaf plants restrict their footprints to clear verge pockets.
+const groundCover=[]
+let local=746
+const vary=()=>((local=Math.imul(local,1664525)+1013904223>>>0)/4294967296)
+for(const [cx,cz,R] of [[-660,-284,24],[-614,145,28],[-641,-919,21],[-674,-307,16],[-598,-526,16],[-642,-551,18]]){
+ for(let n=0;n<69;n++){
+  const a=vary()*tau,r=R*Math.sqrt(vary()),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r
+  if(!clear(x,z,.8)||g.isPointInPath(water,x,z,'evenodd')||Math.hypot(x+636,z+908)<7.8)continue
+  if(n%3===0)groundCover.push([x,z,.45+.59*vary(),vary()*tau,0,+(vary()>.5)])
+  for(let b=0;b<2;b++){
+   const u=x+vary()-.5,v=z+vary()-.5
+   if(clear(u,v,.22)&&!g.isPointInPath(water,u,v,'evenodd'))groundCover.push([u,v,.19+.29*vary(),vary()*tau,1,+(vary()>.5)])
+  }
+ }
+}
+// Fine grass and border plants break up the open turf along the willow walk.
+for(let i=0;i<(lite?760:2600);i++){
+ const x=-602+26*(vary()-.5),z=159+17*(vary()-.5)
+ const drift=Math.sin(.73*x+.84*z)+Math.cos(x*2.13-z*1.8)*.52
+ if(g.isPointInPath(water,x,z,'evenodd')||!clear(x,z,.29)||Math.hypot(x+602,z-159)<.91)continue
+ if(drift>.94&&i%12===0&&Math.hypot(x+602,z-159)>3.7)groundCover.push([x,z,.24+.34*vary(),vary()*tau,i%24?1:0,+(vary()>.5)])
+ grass.push([x,1.59,z,.04+(.056+drift*.033)*vary()])
+}
+understory(groundCover.filter(([x,z])=>Math.hypot(x+602,z-159)>2.6))
 tufts(grass,false);tufts(rushes,true)
 const pink=mat(0xffffff)
 pink.onBeforeCompile=sh=>{

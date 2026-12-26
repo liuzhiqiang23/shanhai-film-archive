@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {canopy,cell} from './botany.js'
 import {park,scene,pi,tau,lite,clock,mat,bark,snow,group,beam,batch,V} from './world.js'
 let seed=59219
 const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
@@ -82,9 +83,9 @@ function tendrils(){
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  return tex
 }
-export function foliageLight(m,far=false,hanging=false){
+export function foliageLight(m,far=false,hanging=false,real=false,bloom=false){
  m.alphaToCoverage=!lite
- m.customProgramCacheKey=()=> 'tree'+far+hanging
+ m.customProgramCacheKey=()=> 'tree'+far+hanging+real+bloom
  m.onBeforeCompile=shader=>{
   shader.uniforms.breeze=clock;shader.uniforms.ice=snow
   shader.vertexShader='uniform float breeze; varying float tip;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -92,17 +93,23 @@ export function foliageLight(m,far=false,hanging=false){
    vec3 tree=instanceMatrix[3].xyz;
    float phase=tree.x*.25+tree.z*.17;
    float amp=sin(breeze*1.56+phase)+.38*sin(2.83*breeze+phase*2.2+uv.y*4.);
-   tip=uv.y;
+   tip=${real?'fract(uv.y*4.)':'uv.y'};
    transformed.x+=amp*${hanging?'(.053*pow(1.-uv.y,1.9))':far?'.012*uv.y*uv.y':'(.019*uv.y+.003)'};
   `)
   shader.fragmentShader='uniform float ice; varying float tip;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
+   ${real?`float lightness=dot(diffuseColor.rgb,vec3(.33,.55,.12));
+   diffuseColor.rgb*=vec3(1.33,1.38,1.20);
+   ${bloom?`float bright=smoothstep(.009,.155,lightness);
+   vec3 cherry=mix(vec3(.46,.134,.163),vec3(1.,.755,.724),bright);
+   diffuseColor.rgb=mix(diffuseColor.rgb,cherry*(.87+lightness*.69),smoothstep(.006,.046,lightness));`:''}`:''}
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.884,.92),ice*smoothstep(.028,.25,diffuseColor.g)*smoothstep(.12,.78,tip+.23));
   `).replace('#include <opaque_fragment>',`
    // Preserve the canopy's local shading across adjacent intersecting sprays.
    vec3 skyLeaf=diffuseColor.rgb*hemisphereLights[0].skyColor;
    outgoingLight=mix(outgoingLight,skyLeaf*(.175+.24*tip),${far?'.62':'.31'});
-   outgoingLight+=skyLeaf*(.021+.065*tip);
+   outgoingLight+=skyLeaf*(.04+.093*tip);
+   ${real?'outgoingLight+=diffuseColor.rgb*directionalLights[0].color*(.024+.052*tip)*(.65+.35*max(0.,-dot(normal,directionalLights[0].direction)));':''}
    #include <opaque_fragment>
   `)
  }
@@ -190,12 +197,14 @@ export function woodland(shrubs,pines){
  const geo=bowed(lite?2:3)
  parts.forEach((items,kind)=>{
   if(!items.length)return
-  const m=mat(0xffffff,leaves(kind));m.alphaTest=.32
-  foliageLight(m,false,kind===5)
-  const pack=new T.InstancedMesh(kind===5?new T.PlaneGeometry(1,1,1,5):geo,m,items.length)
+  const real=kind!==5&&kind!==3
+  const m=mat(0xffffff,real?canopy:leaves(kind));m.alphaTest=real?.237:.32
+  foliageLight(m,false,kind===5,real,kind===2)
+  const geom=kind===5?new T.PlaneGeometry(1,1,1,5):real?cell(geo.clone(),kind===1?2:kind===2?0:1,3):geo
+  const pack=new T.InstancedMesh(geom,m,items.length)
   items.forEach(([x,y,z,w,h,a,b,shade=1],i)=>{
    pose.position.set(x,y,z);pose.rotation.set(b,a,kind===5?(rand()-.5)*.102:rand()*.72-.36,'YXZ')
-   pose.scale.set(w,h,w);pose.updateMatrix();pack.setMatrixAt(i,pose.matrix)
+   pose.scale.set(w*(real?1.275:1),h*(real?1.17:1),w);pose.updateMatrix();pack.setMatrixAt(i,pose.matrix)
    pack.setColorAt(i,new T.Color().setScalar(shade*(.89+rand()*.32)))
   })
   pack.receiveShadow=true;pack.castShadow=!lite

@@ -7,7 +7,7 @@ let hazeDensity=.0003
 const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
 scene.add(sun,hemi,sun.target)
 // Warm pools under the pavilion eaves and in front of the gate, fixed in world space.
-const lights=[[-639,5.28,-913.6,12,62],[-631,5.1,-910,10,43],[-1175,8,-17.4,34,507],[-1179,17,-16,26,266]].map(([x,y,z,r,power])=>{
+const lights=[[-600.27,4.4,156.58,7,18],[-639,5.28,-913.6,12,62],[-631,5.1,-910,10,43],[-1175,8,-17.4,34,507],[-1179,17,-16,26,266]].map(([x,y,z,r,power])=>{
  const lamp=new T.PointLight(0xffb464,0,r,1.78)
  lamp.position.set(x,y,z);scene.add(lamp)
  return [lamp,power]
@@ -51,7 +51,7 @@ export function atmosphere(time,weather){
  sun.color.set(time===2?0x95acff:light);sun.intensity=key*(1-cover)
  hemi.color.set(fill).lerp(gray,cover*.45);hemi.groundColor.set(ground);hemi.intensity=sky*(1+.23*cover)
  scene.fog.color.copy(uniforms.horizon.value)
- hazeDensity=[.000286,.000314,.000213][time]+cover*.00059
+ hazeDensity=[.000256,.000281,.000211][time]+cover*.00059
  glow.color.set(time===0?0xf6bd67:0xffcc81)
  turf.color.set(weather===2?0xfffbff:0x94ae66);pavingLight.copy(uniforms.horizon.value).multiplyScalar([.89,.62,.34][time])
  pavement.color.set(weather===2?0xe2e8ec:weather===1?0x706966:0x787f86)
@@ -138,19 +138,28 @@ const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
  float s=1./(1.+dist*.004);
  float a=n(p*vec2(.78,3.4)+vec2(t*.31,t*.83))-.5;
  float b=n(p*vec2(2.8,6.9)-vec2(t*.92,t*.66))-.5;
- b*=1.-smoothstep(.32,2.4,length(fwidth(p))*6.);
+ float footprint=length(fwidth(p));
+ a*=1.-smoothstep(.28,1.89,footprint*3.);
+ b*=1.-smoothstep(.32,2.4,footprint*6.);
  b+=.18*(n(p*vec2(6.,17.)+vec2(t*.33,t*2.))-.5)*(1.-smoothstep(8.,34.,dist));
  float c=n(p*vec2(.28,.75)+vec2(-t*.21,t*.49))-.5;
+ c=mix(c,.35*(n(p*.084+vec2(t*.073,t*.18))-.5),smoothstep(.52,2.3,footprint));
  float swell=n(.034*p+t*.038);
  float distant=smoothstep(78.,530.,dist);
  vec2 delta=mix(vec2(a+b*.56,c+.66*b+.8*a),vec2(c,swell-.45)*.29,distant);
  float chop=n(p*.089+vec2(.029*t,.018*t));
  delta*=(.33+.61*s)*(.53+.72*chop)*(1.-bank*.46);
- delta+=vec2(sin(dot(p,vec2(2.2,3.1))+.8*t+3.*swell),cos(dot(p,vec2(-1.2,5.3))-.95*t+4.*a))*.028*s;
+ delta+=vec2(sin(dot(p,vec2(2.2,3.1))+.8*t+3.*swell),cos(dot(p,vec2(-1.2,5.3))-.95*t+4.*a))*.028*s*(1.-smoothstep(.1,1.1,footprint));
  vec3 normal=normalize(vec3(delta.x*.22,1.,delta.y*.26));
  vec4 q=mirrorPV*vec4(pos,1.);
  vec2 uv=q.xy/q.w*.5+.5;
- vec3 env=texture2D(reflection,clamp(uv+delta*vec2(.015,.039)*(1.+rain),.001,.999)).rgb;
+ vec2 reflected=clamp(uv+delta*vec2(.011,.035)*(1.+rain),.001,.999);
+ vec3 env=texture2D(reflection,reflected).rgb;
+ ${lite?'':`
+ vec2 spread=vec2(.00046*(chop-.5),.0013+.0026*chop+.0021*rain)*(.57+.63*s);
+ env=env*.34+(texture2D(reflection,reflected-spread).rgb+texture2D(reflection,reflected+spread).rgb)*.23+
+ (texture2D(reflection,reflected-2.14*spread).rgb+texture2D(reflection,reflected+2.14*spread).rgb)*.1;
+ `}
  float fresnel=pow(1.-clamp(dot(view,normal),0.,1.),3.);
  float floorLight=n(p*.74+delta*.33);
  vec3 water=mix(depthColor,vec3(.077,.235,.158)*(1.-dark*.87),bank*.64);
@@ -159,7 +168,7 @@ const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
  col*=1.-.36*bank*bank;
  col+=smoothstep(.74,.93,bank)*smoothstep(.53,.73,chop+.18*c)*vec3(.135,.157,.111)*(1.-dark*.94);
  float shine=max(0.,dot(reflect(-view,normal),lightDir));
- col+=sunlight*(pow(shine,610.)*1.46+pow(shine,85.)*.123)*(1.-rain*.86);
+ col+=sunlight*(pow(shine,530.)*1.39+pow(shine,85.)*.123)*(1.-rain*.86);
  col+=max(0.,b+a-.56)*.095*(1.-dark)*s;
  if(rain>.5){
  vec2 cell=p*2.2;
@@ -175,12 +184,13 @@ const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
 lake.rotation.x=-Math.PI/2
 export function resize(){
  const w=innerWidth,h=innerHeight
- renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1.65:2.15,Math.sqrt((lite?1900000:8300000)/(w*h))))
+ renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,!lite&&w*h<1600000?1.125:1),lite?1.65:2.15,Math.sqrt((lite?1900000:8300000)/(w*h))))
  renderer.setSize(w,h);camera.aspect=w/h
  camera.fov=w<h?66:49
  camera.updateProjectionMatrix()
- const ratio=Math.min(1.2,(cinematic?3072:lite?896:2560)/Math.max(w,h))
- target.setSize(Math.round(w*ratio),Math.round(h*ratio))
+ const ratio=!lite&&new URLSearchParams(location.search).get('quality')==='high'?renderer.getPixelRatio():Math.min(1.2,(cinematic?3072:lite?896:2560)/Math.max(w,h))
+ target.setSize(Math.floor(w*ratio),Math.floor(h*ratio))
+ renderer.domElement.dataset.reflection=target.width+'x'+target.height
 }
 const positions=new Float32Array((cinematic?8800:lite?1100:2800)*3)
 for(let i=0;i<positions.length;i++)positions[i]=rand()*120-60

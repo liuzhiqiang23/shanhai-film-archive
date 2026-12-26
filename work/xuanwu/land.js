@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {park,scene,mesh,mat,turf,pavement,stone,Surface,eachLine,pi,tau,rand,pick,night,snow,clock,lite,group,batch,block,glow,lerp} from './world.js'
+import {canopy,cell} from './botany.js'
 import {detailed,bowed,foliageLight} from './foliage.js'
 const ground=new Surface(),shore=new Surface(),walk=new Surface(),lanes=new Surface()
 ground.cap([[-7400,-7400],[7400,-7400],[7400,7400],[-7400,7400]],[park.rings[0]],1.6)
@@ -33,6 +34,7 @@ function grove(){
      float root=texture2D(groveMap,loc).r;
      float castShade=texture2D(groveMap,loc+vec2(-.00195,.00126)).r;
      float shade=smoothstep(.0,.89,castShade+grit*.47);
+     outgoingLight*=mix(vec3(1.),vec3(1.14,.79,.59),smoothstep(.46,.97,root+grit*.41));
      outgoingLight*=(1.-root*.38)*(1.-shade*.36*(1.-rain*.5-nightShade*.23));
     }
     #include <opaque_fragment>
@@ -127,8 +129,33 @@ for(const t of park.trees)if(detailed(t)){
  matrix.position.set(t[0],1.712,t[1]);matrix.rotation.set(-pi/2,0,0);matrix.scale.setScalar(t[2]*.1)
  matrix.updateMatrix();shadows.setMatrixAt(count++,matrix.matrix)
 }
-for(let kind=0;kind<5;kind++){
- const items=park.trees.filter((t,i)=>t[3]===kind&&!detailed(t)&&(!lite||i%2===0||Math.abs(t[0]+619)<105))
+const outlying=park.trees.filter((t,i)=>!detailed(t)&&(!lite||i%2===0||Math.abs(t[0]+619)<105))
+const crown=new T.Object3D(),shade=new T.Color()
+for(let type=0;type<3;type++){
+ const items=outlying.filter(([x,z,h,k])=>k!==3&&k!==2&&(k===1?2:Math.abs(Math.round(x+z*17))%3)===type)
+ const leaves=mat(0xffffff,canopy)
+ leaves.alphaTest=.189;foliageLight(leaves,true,false,true)
+ const layers=Array.from({length:lite?2:3},(_,j)=>{
+  const pack=new T.InstancedMesh(cell(bowed(lite?1:3),type,j),leaves,items.length)
+  pack.castShadow=!lite;scene.add(pack);return pack
+ })
+ items.forEach(([x,z,hh,k],i)=>{
+  const a=(x*3.426+z*1.79)%tau,H=hh*.123*(1+.076*Math.sin(x*.11+z*.23)),w=H*(1.19+.21*Math.sin(x+z)+(type===2?.35:.04))
+  const light=(.82+.18*Math.cos(x*.08+z*.032)+.24*rand())
+  shade.setRGB((k===4?1.97:k===1?1.25:.95)*light,(k===4?.825:1.07)*light,(k===4?.47:1.05)*light)
+  layers.forEach((mesh,j)=>{
+   const top=j===2
+   crown.position.set(x,1.56+H*(top?.679:.5),z)
+   crown.rotation.set(top?-pi/2+.12:j?.051:-.069,a+j*pi/2,top?0:.08*Math.sin(x),'YXZ')
+   crown.scale.set(w,top?w:H,w*.77);crown.updateMatrix()
+   mesh.setMatrixAt(i,crown.matrix);mesh.setColorAt(i,shade)
+  })
+  crown.position.set(x+.86,1.726,z-.54);crown.rotation.set(-pi/2,0,a);crown.scale.set(w*1.01,w*.87,1);crown.updateMatrix()
+  shadows.setMatrixAt(count++,crown.matrix)
+ })
+}
+for(const kind of [2,3]){
+ const items=outlying.filter(t=>t[3]===kind)
  const material=mat(0xffffff,treeCard(kind))
  material.alphaTest=.36
  foliageLight(material,true)

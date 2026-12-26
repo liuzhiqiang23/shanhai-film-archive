@@ -113,6 +113,7 @@ export function lakeLens(renderer,camera,scene,canvas,mobile,dusk,weather){
  }
  let active=true
  canvas.dataset.quality='high'
+ canvas.dataset.samples=msaa
  return ()=>{
   if(!active)return direct()
   renderer.getDrawingBufferSize(size)

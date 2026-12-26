@@ -60,6 +60,12 @@ for(const k of [-1,1]){
   idle.push({x:-1187.5+s*Math.cos(a)+d*Math.sin(a),z:-15-s*Math.sin(a)+d*Math.cos(a),y:1.77,a:Math.atan2(-Math.sign(delta)*Math.sin(a),-Math.sign(delta)*Math.cos(a))+.25*k,person:visitor(0,true)})
  }
 }
+// A quiet conversation on the grass, outside the willow walking lanes.
+for(const side of [-1,1]){
+ const person=visitor(0,true)
+ Object.assign(person,{pair:true,model:side<0?0:1,shirt:side<0?0xa75442:0x34536a,look:side*.25,tilt:side*.112})
+ idle.push({x:-602+side*.598,z:159+side*.382,y:1.6,a:Math.atan2(-side*.84,-side*.54)-side*.29,person})
+}
 // Far silhouettes use one instanced draw. The same positions and colours are
 // shared by the articulated models, including during a switch in detail.
 const crowd=new T.InstancedMesh(new T.IcosahedronGeometry(.59,0),new T.MeshLambertMaterial(),3600)
@@ -102,7 +108,7 @@ export function visitors(t,time,weather){
    Object.assign(person.motion,{s:dist,x,z,dist})
    add(x,path.deck(k/path.span)+bias,z,a,h,person)
   }
-  for(const {x,y,z,a,person} of idle)if(weather!==1)add(x,y,z,a,.99,person)
+  for(const {x,y,z,a,person} of idle)if(weather!==1||person.pair)add(x,y,z,a,person.pair?(person.model===0?.956:1.016):.99,person)
   visible.sort((a,b)=>a.d-b.d)
   for(const item of visible){
    const {x,y,z,a,h,p,d}=item
