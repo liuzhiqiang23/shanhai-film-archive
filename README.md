@@ -21,6 +21,8 @@
 
 ## 互动场景
 
+**[玄武湖 · 金陵湖上漫游](https://movie.jszzbinfo.cn/xuanwu/?v=lake2)**　[跟着画舫看梁洲](https://movie.jszzbinfo.cn/xuanwu/?view=13&v=lake2)，或在[闻鸡亭听夜雨](https://movie.jszzbinfo.cn/xuanwu/?view=5&time=night&weather=rain&v=lake2)。共 14 个视角，可切换时段、天气和画质。[工程与素材](work/xuanwu) · [离线网页](outputs/Xuanwu.html) · [手机二维码](work/xuanwu/Xuanwu-QR.png)
+
 [![云游南传](work/cucn/arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 
 **[云游南传 · 南京传媒学院方山主校区](https://movie.jszzbinfo.cn/cucn/)**　沿林荫道走到长椅边，看学生和小猫，再到 [A4 湖](https://movie.jszzbinfo.cn/cucn/?view=17) 看鸭群，或切换到 [弘景大道夜景](https://movie.jszzbinfo.cn/cucn/?view=18&time=night)。在[红砖长阶](https://movie.jszzbinfo.cn/cucn/?view=31&time=sunset&v=6)近看图书馆的外墙和玻璃。从[校园路网](https://movie.jszzbinfo.cn/cucn/?view=21)到校外街区共 32 个视角，可看[雨天礼让行人](https://movie.jszzbinfo.cn/cucn/?view=25&weather=rain&time=sunset&v=6)、[雪中林荫道](https://movie.jszzbinfo.cn/cucn/?view=15&weather=snow&v=6)与[南苑街雨夜](https://movie.jszzbinfo.cn/cucn/?view=30&weather=rain&time=night&v=6)。
