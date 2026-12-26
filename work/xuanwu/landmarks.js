@@ -242,14 +242,6 @@ for(const side of [-1,1]){
  }
 }
 
-const tower=group(town,-1635,1.6,1074,.47)
-for(let [x,z,w,d,h] of [[0,0,55,56,319],[19,6,36,41,358],[-21,-15,31,51,249]]){
- block(tower,0x344959,x,h/2,z,w,h,d)
- for(let y=6;y<h;y+=4)block(tower,y%16===2?0x607c8a:0x486372,x,y,z,w+.7,1,d+.7)
- for(let i=-2;i<=2;i++)block(tower,0x9caaa9,x+w*.2*i,h*.5,z+d/2,.63,h,.72)
-}
-cyl(tower,0x556572,14,398,5,3,104)
-ball(tower,glow,14,450,5,3,3,3)
 const station=group(town,-338,1.6,-1776,-.523)
 block(station,0x375369,0,15,0,280,30,74)
 for(let i=-20;i<=20;i++){

@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {nightfall} from './skyline.js'
 import {lakeLens} from './lens.js'
 const cinematic=new URLSearchParams(location.search).has('film')
-import {climate,pavingLight,scene,renderer,camera,clock,night,snow,wet,glow,turf,pavement,skyMap,V,mesh,lite,rand,lerp} from './world.js'
+import {climate,pavingLight,park,scene,renderer,camera,clock,night,snow,wet,glow,turf,pavement,skyMap,V,mesh,lite,rand,lerp} from './world.js'
 let hazeDensity=.0003
 const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
 scene.add(sun,hemi,sun.target)
@@ -37,6 +38,7 @@ export function atmosphere(time,weather){
  const [top,haze,light,deep,fill,ground,key,sky]=palettes[time]
  const cover=weather===1?.7:weather===2?.51:0
  night.value=+(time===2);snow.value=+(weather===2);wet.value=+(weather===1)
+ nightfall()
  const gray=new T.Color(time===2?0x364160:weather===2?0xcddbea:0x899cae)
  uniforms.topSky.value.set(top).lerp(gray,cover)
  uniforms.horizon.value.set(haze).lerp(gray,cover)
@@ -49,7 +51,7 @@ export function atmosphere(time,weather){
  sun.color.set(time===2?0x95acff:light);sun.intensity=key*(1-cover)
  hemi.color.set(fill).lerp(gray,cover*.45);hemi.groundColor.set(ground);hemi.intensity=sky*(1+.23*cover)
  scene.fog.color.copy(uniforms.horizon.value)
- hazeDensity=[.00034,.00041,.00027][time]+cover*.00059
+ hazeDensity=[.000286,.000314,.000213][time]+cover*.00059
  glow.color.set(time===0?0xf6bd67:0xffcc81)
  turf.color.set(weather===2?0xfffbff:0x94ae66);pavingLight.copy(uniforms.horizon.value).multiplyScalar([.89,.62,.34][time])
  pavement.color.set(weather===2?0xe2e8ec:weather===1?0x706966:0x787f86)
@@ -66,7 +68,8 @@ const sky=mesh(scene,new T.SphereGeometry(11500,48,24),new T.ShaderMaterial({
  vec3 v=normalize(ray);
  float y=max(0.,v.y);
  vec2 uv=vec2(atan(v.z,v.x)*.159155+.5+t*.00048,asin(y)*.31831+.5);
- vec3 tex=texture2D(clouds,uv).rgb;
+ // Avoid a vertical mip seam at the longitude wrap.
+ vec3 tex=textureLod(clouds,uv,.25).rgb;
  vec3 col=mix(horizon,topSky,1.-exp(-y*3.6));
  float veil=smoothstep(.19,.91,tex.r)*smoothstep(.0,.22,y);
  col=mix(col,mix(horizon,vec3(1.),.32),veil*(.74-.68*dark));
@@ -86,14 +89,36 @@ sky.frustumCulled=false
 const mirror=new T.PerspectiveCamera(),target=new T.WebGLRenderTarget(800,450)
 const transform=new T.Matrix4()
 const biasMatrix=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1)
+// A soft distance field follows the same surveyed outline as the islands.
+function littoral(){
+ const c=document.createElement('canvas'),n=lite?1024:2048
+ c.width=c.height=n
+ const g=c.getContext('2d')
+ g.fillStyle='#000';g.fillRect(0,0,n,n)
+ g.translate(n/2,n/2);g.scale(n/3584,n/3584)
+ g.lineJoin=g.lineCap='round'
+ g.beginPath()
+ for(const ring of park.rings){
+  g.moveTo(...ring[0])
+  for(const v of ring)g.lineTo(...v)
+  g.closePath()
+ }
+ for(let i=14;i>0;i--){
+  const v=Math.round(255*(1-i/15)**1.71)
+  g.lineWidth=2.9*i;g.strokeStyle='rgb('+v+','+v+','+v+')';g.stroke()
+ }
+ const tex=new T.CanvasTexture(c)
+ tex.flipY=false
+ return tex
+}
 const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
- uniforms:{...uniforms,reflection:{value:target.texture},mirrorPV:{value:transform},fogDensity:{value:.00041}},
+ uniforms:{...uniforms,banks:{value:littoral()},reflection:{value:target.texture},mirrorPV:{value:transform},fogDensity:{value:.00041}},
  vertexShader:`varying vec3 pos;
  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
  fragmentShader:`
  varying vec3 pos;
  uniform mat4 mirrorPV;
- uniform sampler2D reflection;
+ uniform sampler2D reflection,banks;
  uniform vec3 depthColor,horizon,sunlight,lightDir;
  uniform float t,dark,rain,fogDensity;
  float hash(vec2 p){
@@ -109,6 +134,7 @@ const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
  vec3 view=normalize(cameraPosition-pos);
  float dist=length(cameraPosition-pos);
  vec2 p=pos.xz;
+ float bank=texture2D(banks,p/3584.+.5).r;
  float s=1./(1.+dist*.004);
  float a=n(p*vec2(.78,3.4)+vec2(t*.31,t*.83))-.5;
  float b=n(p*vec2(2.8,6.9)-vec2(t*.92,t*.66))-.5;
@@ -118,16 +144,22 @@ const lake=mesh(scene,new T.PlaneGeometry(5800,5500),new T.ShaderMaterial({
  float swell=n(.034*p+t*.038);
  float distant=smoothstep(78.,530.,dist);
  vec2 delta=mix(vec2(a+b*.56,c+.66*b+.8*a),vec2(c,swell-.45)*.29,distant);
- delta*=.36+.64*s;
+ float chop=n(p*.089+vec2(.029*t,.018*t));
+ delta*=(.33+.61*s)*(.53+.72*chop)*(1.-bank*.46);
+ delta+=vec2(sin(dot(p,vec2(2.2,3.1))+.8*t+3.*swell),cos(dot(p,vec2(-1.2,5.3))-.95*t+4.*a))*.028*s;
  vec3 normal=normalize(vec3(delta.x*.22,1.,delta.y*.26));
  vec4 q=mirrorPV*vec4(pos,1.);
  vec2 uv=q.xy/q.w*.5+.5;
  vec3 env=texture2D(reflection,clamp(uv+delta*vec2(.015,.039)*(1.+rain),.001,.999)).rgb;
  float fresnel=pow(1.-clamp(dot(view,normal),0.,1.),3.);
- vec3 water=depthColor*(.8+.33*swell+.15*c);
- vec3 col=mix(water,env,.26+fresnel*.61);
+ float floorLight=n(p*.74+delta*.33);
+ vec3 water=mix(depthColor,vec3(.077,.235,.158)*(1.-dark*.87),bank*.64);
+ water*=.72+.355*swell+.1*c+bank*(floorLight-.5)*.46;
+ vec3 col=mix(water,env,.219+fresnel*.675-.097*bank);
+ col*=1.-.36*bank*bank;
+ col+=smoothstep(.74,.93,bank)*smoothstep(.53,.73,chop+.18*c)*vec3(.135,.157,.111)*(1.-dark*.94);
  float shine=max(0.,dot(reflect(-view,normal),lightDir));
- col+=sunlight*(pow(shine,440.)*1.24+pow(shine,55.)*.14)*(1.-rain*.86);
+ col+=sunlight*(pow(shine,610.)*1.46+pow(shine,85.)*.123)*(1.-rain*.86);
  col+=max(0.,b+a-.56)*.095*(1.-dark)*s;
  if(rain>.5){
  vec2 cell=p*2.2;

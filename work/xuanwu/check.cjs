@@ -4,11 +4,12 @@ const {chromium}=require('playwright-core'),path=require('path'),url=require('ur
  try{
  const phone=process.argv.includes('phone')
  const p=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1160,height:710},isMobile:phone,hasTouch:phone,deviceScaleFactor:1})
+ p.setDefaultNavigationTimeout(90000)
  const errors=[]
  p.on('pageerror',e=>{console.log(String(e).slice(0,550));errors.push(e.message)})
  p.on('console',m=>{if(m.type()==='error'){console.log(m.location().url.slice(0,130),m.text().slice(0,850));errors.push(m.text())}})
  const live=process.argv.includes('live')
- const r=await p.goto(live?'https://movie.jszzbinfo.cn/xuanwu/?v=lake2':url.pathToFileURL(path.resolve('index.html')).href)
+ const r=await p.goto(live?'https://movie.jszzbinfo.cn/xuanwu/?v=lake3':url.pathToFileURL(path.resolve('index.html')).href)
  assert.equal(r.status(),200)
  await p.waitForSelector('#loading[hidden]',{state:'attached',timeout:25000})
  await p.waitForSelector('main canvas[data-actors="ready"]',{state:'attached'})
@@ -23,7 +24,7 @@ const {chromium}=require('playwright-core'),path=require('path'),url=require('ur
  await capture('map')
  await p.click('#locate')
  const ids=process.argv.filter(s=>/^\d+$/.test(s)).map(Number)
- for(let i of ids.length?ids:[1,2,3,4,5,6,7,8,9,10,11,12,13]){
+ for(let i of ids.length?ids:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]){
   await p.locator('nav button').nth(i).click()
   await p.waitForTimeout(2230)
   console.log(i,await p.locator('h1').innerText())

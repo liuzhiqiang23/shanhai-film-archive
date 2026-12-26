@@ -79,14 +79,14 @@ export function lakeLens(renderer,camera,scene,canvas,mobile,dusk,weather){
     sum+=max(0.,a+b-.084);
     dir=mat2(.36236,.93204,-.93204,.36236)*dir;
    }
-   return 1.-min(.62,sum*.089)*(1.-smoothstep(220.,560.,z));
+   return 1.-min(.50,sum*.079)*(1.-smoothstep(220.,560.,z));
   }
   void main(){
    vec3 c=texture2D(picture,p).rgb;
    vec2 o=size*1.29;
    vec3 rim=.25*(texture2D(picture,p+o).rgb+texture2D(picture,p-o).rgb+
      texture2D(picture,p+vec2(o.x,-o.y)).rgb+texture2D(picture,p+vec2(-o.x,o.y)).rgb);
-   c+=clamp(c-rim,-c*.37,vec3(.14))*.36;
+   c+=clamp(c-rim,-c*.27,vec3(.11))*.24;
    float z=linearDepth(p);
    float ao=occlusion(z);
    float L=dot(c,vec3(.2126,.7152,.0722));

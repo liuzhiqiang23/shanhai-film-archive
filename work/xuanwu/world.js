@@ -100,7 +100,7 @@ export class Surface{
 }
 export const climate=weatherCoat(wet,snow,clock,lite)
 export const {asphalt:pavement,paving:stone,sodMat:turf,masonry,limestone,terra:tile,bark,pavingLight}=surfaces(texture,climate,texture(brick),texture(road),texture(path),texture(grass),lite)
-tile.color.set(0x5a746c);stone.color.set(0xd2c5b1);bark.color.set(0x674736)
+tile.color.set(0x5a746c);stone.color.set(0xd2c5b1);bark.color.set(0x554637)
 limestone.color.set(0xded8c4)
 export const skyMap=texture(clouds)
 

@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {scene,camera,group,batch,block,ball,beam,cyl,mesh,mat,glow,pi,tau,rand,lerp,park,lite,V,Surface} from './world.js'
-import {paths} from './landmarks.js'
-import {students} from './actors.js'
+import {visitors} from './visitors.js'
 export function barge(t){
  const a=.022*t
  return [-680+22*Math.cos(a),-971+9*Math.sin(a)]
@@ -110,34 +109,6 @@ for(let i=0;i<(lite?12:24);i++){
  flock.push({g,wings})
 }
 import {season} from './lotus.js'
-const people=students(scene,camera)
-const walkers=[]
-// Closed walking circuits avoid teleporting and keep opposite lanes apart.
-for(const side of [-1,1]){
- const a=Math.PI/2+.196,b=side*12
- const point=z=>[-1187.5+b*Math.cos(a)+z*Math.sin(a),-15-b*Math.sin(a)+z*Math.cos(a)]
- paths.push({line:[point(-19),point(36)],span:55,width:4.8,deck:()=>1.72})
-}
-for(const path of paths){
- if(path.span<15)continue
- const [[x,z],[u,v]]=path.line,dx=(u-x)/path.span,dz=(v-z)/path.span
- const r=Math.min(1.55,path.width*.21),inset=1+r,L=path.span-2*inset,curve=pi*r,loop=2*(L+curve)
- const position=dist=>{
-  let s=((dist%loop)+loop)%loop
-  const other=s>=L+curve
-  if(other)s-=L+curve
-  const a=Math.max(0,s-L)/r,sign=other?-1:1
-  const k=inset+(other?L:0)+sign*(Math.min(L,s)+r*Math.sin(a)),off=sign*r*Math.cos(a)
-  return [x+dx*k+dz*off,z+dz*k-dx*off,k]
- }
- const count=Math.min(12,Math.floor(loop/9.5)),start=rand()*loop
- for(let i=0;i<count;i++){
-  const serial=walkers.length
-  const person={phase:rand(),pack:rand()>.54,span:path.span,bag:0x785549,serial,
-   motion:{id:serial,blend:1,route:{sample:position}}}
-  walkers.push({path,person,position,offset:start+i*loop/count+rand()*.41,h:.93+rand()*.11})
- }
-}
 export function life(t,time,weather){
  season(weather)
  fleet.forEach((g,i)=>{
@@ -154,13 +125,5 @@ export function life(t,time,weather){
   g.rotation.y=-a-pi/2
   wings[0].rotation.x=.18+Math.sin(9*t+i)*(.26+.32*Math.sin(1.4*t+i));wings[1].rotation.x=-wings[0].rotation.x
  })
- people.begin()
- for(const {path,person,position,offset,h} of walkers){
-  const dist=t*1.16+offset
-  const [x,z,k]=position(dist)
-  if(Math.abs(camera.position.x-x)>79||Math.abs(camera.position.z-z)>79)continue
-  const [u,v]=position(dist+.145),a=Math.atan2(u-x,v-z)
-  Object.assign(person.motion,{s:dist,x,z,dist})
-  people.draw(person,x,.055+path.deck(k/path.span),z,a,h,t,time,weather)
- }
+ visitors(t,time,weather)
 }

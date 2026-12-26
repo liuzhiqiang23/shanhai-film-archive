@@ -63,7 +63,8 @@ a{color:inherit}#credit{position:absolute;bottom:3px;right:3%;font-size:10px;col
 <footer><button id="tour">▶ 巡游</button><nav class="glass"></nav></footer>
 <div class="glass" id="map" hidden><canvas width="660" height="740" aria-label="玄武湖地点选择地图"></canvas></div>
 </section>
-<div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>　艺术化重建</div>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen · USGS</a>　艺术化重建</div>
 <button id="clean" class="glass" hidden>返回</button>
+<!-- Mapzen. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. -->
 <!-- LICENSES -->
 <script>/*APP*/</script></body></html>

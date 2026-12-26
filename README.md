@@ -21,7 +21,7 @@
 
 ## 互动场景
 
-**[玄武湖 · 金陵湖上漫游](https://movie.jszzbinfo.cn/xuanwu/?v=lake2)**　[跟着画舫看梁洲](https://movie.jszzbinfo.cn/xuanwu/?view=13&v=lake2)，或在[闻鸡亭听夜雨](https://movie.jszzbinfo.cn/xuanwu/?view=5&time=night&weather=rain&v=lake2)。共 14 个视角，可切换时段、天气和画质。[工程与素材](work/xuanwu) · [离线网页](outputs/Xuanwu.html) · [手机二维码](work/xuanwu/Xuanwu-QR.png)
+**[玄武湖 · 金陵湖上漫游](https://movie.jszzbinfo.cn/xuanwu/?v=lake3)**　[跟着画舫看梁洲](https://movie.jszzbinfo.cn/xuanwu/?view=13&v=lake3)，或在[闻鸡亭听夜雨](https://movie.jszzbinfo.cn/xuanwu/?view=5&time=night&weather=rain&v=lake3)。共 16 个视角，包括新加入的[樱洲花径](https://movie.jszzbinfo.cn/xuanwu/?view=14&v=lake3)和[环洲柳岸](https://movie.jszzbinfo.cn/xuanwu/?view=15&v=lake3)，可切换时段、天气和画质。[工程与素材](work/xuanwu) · [离线网页](outputs/Xuanwu.html) · [手机二维码](work/xuanwu/Xuanwu-QR.png)
 
 [![云游南传](work/cucn/arrival.jpg)](https://movie.jszzbinfo.cn/cucn/)
 

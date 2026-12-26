@@ -38,7 +38,9 @@ async function load(src){
   o.frustumCulled=false;o.receiveShadow=true
   let m=o.material
   if(m.name.endsWith('opacity')){m.alphaTest=.34;m.transparent=false;m.depthWrite=true}
-  m.roughness=.84
+  if(m.map)m.map.anisotropy=4
+  if(m.normalMap)m.normalScale.multiplyScalar(.78)
+  m.roughness=m.name.endsWith('_head')?.77:.90
  })
  return {scene,walk,idle,stride}
 }
@@ -47,13 +49,14 @@ function actor(data,id){
  const bone=name=>root.getObjectByName('mixamorig'+name)
  const pelvis=bone('Hips'),spine=bone('Spine2'),neck=bone('Neck')
  const winter={value:0},jacket={value:new T.Color()}
+ const face=root.getObjectByName('Body')
  const outfits=[]
  root.traverse(o=>{
   if(!o.isMesh)return
   o.material=o.material.clone()
   if(o.name.startsWith('Outfit')){
    outfits.push(o.material)
-   o.material.customProgramCacheKey=()=> 'winter-clothing'
+   o.material.customProgramCacheKey=()=> 'outfit-'+o.material.name
    o.material.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,{winter,jacket})
     sh.vertexShader='uniform float winter; varying vec3 restPose;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
@@ -64,6 +67,13 @@ function actor(data,id){
     `)
     sh.fragmentShader='uniform float winter; uniform vec3 jacket; varying vec3 restPose;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
+     vec3 dye=diffuseColor.rgb;
+     float y0=restPose.y;
+     float yarn=dot(dye,vec3(.30,.55,.15));
+     float clothMask=${o.material.name.startsWith('f003')?'smoothstep(.012,.048,dye.b-dye.g)':o.material.name.startsWith('f006')?'smoothstep(.018,.06,dye.g-dye.r)*(1.-smoothstep(.0,.045,dye.b-dye.g))':o.material.name.startsWith('m002')?'(1.-smoothstep(.075,.16,dye.r-dye.g))': '1.-smoothstep(.004,.032,dye.r-dye.b)'};
+     float level=${o.material.name.startsWith('m002')?'1.57':o.material.name.startsWith('f006')?'3.4':o.material.name.startsWith('m013')?'8.6':'6.1'};
+     clothMask*=smoothstep(.655,.81,y0);
+     diffuseColor.rgb=mix(dye,jacket*min(yarn*level,1.67),clothMask);
      if(winter>.5){
       float y=restPose.y;
       float cloth=.84+.21*length(diffuseColor.rgb);
@@ -89,14 +99,14 @@ function actor(data,id){
  canvas.width=canvas.height=160
  const g=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
  map.generateMipmaps=false;map.minFilter=T.LinearFilter
- const drop=new T.Mesh(new T.PlaneGeometry(5.2,5.2),new T.MeshBasicMaterial({map,color:0x16243a,transparent:true,opacity:.33,depthWrite:false}))
+ const drop=new T.Mesh(new T.PlaneGeometry(5.2,5.2),new T.MeshBasicMaterial({map,color:0x16243a,transparent:true,opacity:.39,depthWrite:false}))
  drop.rotation.x=-Math.PI/2
  frame.add(drop)
  const torso=bone('Spine'),head=bone('Head')
  function groundShade(a,light,distance){
-  drop.visible=distance<28&&light!==2
+  drop.visible=distance<37
   if(!drop.visible)return
-  let dx=light?1.52:.62,dz=light?-1.24:.5
+  let dx=[.92,1.87,.16][light],dz=[-.57,-1.2,-.1][light]
   let u=dx*Math.cos(a)-dz*Math.sin(a),v=dx*Math.sin(a)+dz*Math.cos(a)
   frame.updateMatrixWorld(true)
   let back=frame.matrixWorld.clone().invert()
@@ -124,7 +134,7 @@ function actor(data,id){
  pocket(.249,.17,.082,-.079,-.251,.034,fabric)
  pocket(.185,.007,.009,-.028,-.293,.002,new T.MeshStandardMaterial({color:0xb39579}))
  for(let a of [-1,1]){
-  let path=new T.CatmullRomCurve3([[.079,.18,-.136],[.115,.237,-.036],[.14,.22,.087],[.147,.111,.163],[.157,-.054,.135],[.169,-.146,-.035],[.125,-.147,-.179]].map(([x,y,z])=>new V(a*x,y,z)))
+  let path=new T.CatmullRomCurve3([[.079,.18,-.136],[.115,.205,-.036],[.128,.186,.081],[.137,.1,.134],[.151,-.054,.117],[.169,-.146,-.035],[.125,-.147,-.179]].map(([x,y,z])=>new V(a*x,y,z)))
   pack.add(new T.Mesh(new T.TubeGeometry(path,22,.016,6,false),fabric))
  }
  frame.add(pack)
@@ -155,11 +165,11 @@ function actor(data,id){
  walk.play();idle.play()
  function pose(x,y,z,a,h,p,t,light,distance,weather){
   const m=p.motion,weight=m?.blend||0
-  for(let m of outfits)m.color.set([0xfff8e9,0xb6cfed,0xeab7ac,0x9cc8b1,0xf0ddb0,0xcfcedc][p.serial%6]).multiplyScalar(1.27)
+  for(let m of outfits)m.color.set(0xffffff)
   fabric.color.set(p.bag)
   scarf.material.color.set([0xb99560,0xc8b6a3,0x626677,0x913c38][p.serial%4])
   winter.value=+(weather===2)
-  jacket.value.set([0xa14432,0x25415a,0xb69b77,0x4c6161,0xc79548,0x393443][p.serial%6])
+  jacket.value.set(p.shirt)
   scarf.visible=!!winter.value
   hood.visible=!!m&&weather===1
   // The animation phase belongs to the walker, not to a temporarily assigned mesh.
@@ -168,6 +178,19 @@ function actor(data,id){
   walk.time=((m?.dist||0)/(data.stride*h)+p.phase)%1*data.walk.duration
   idle.time=(t+p.phase*data.idle.duration)%data.idle.duration
   mixer.update(0)
+  const phase=p.phase*5.6
+  if(face?.morphTargetInfluences){
+   const pulse=(t+phase)%(2.84+1.68*p.phase)
+   const blink=Math.exp(-((pulse-.32)**2)*393)
+   const smile=.105+.093*Math.sin(t*.86+phase)+(p.chat?.26:0)
+   const shapes=face.morphTargetDictionary,weights=face.morphTargetInfluences
+   for(const side of ['Left','Right']){
+    weights[shapes['eyeBlink'+side]]=blink
+    weights[shapes['mouthSmile'+side]]=smile
+   }
+   weights[shapes.browInnerUp]=.07+.06*Math.cos(t*.72+phase)
+   weights[shapes.jawOpen]=p.chat?.13*Math.max(0,Math.sin(t*8.4+phase))*Math.max(0,Math.cos(t*1.32+phase)):0
+  }
   // Solve in character space before applying the path's world transform.
   frame.position.set(0,0,0);frame.rotation.set(0,0,0);frame.scale.setScalar(1);root.position.set(0,0,0)
   frame.updateMatrixWorld(true)
@@ -189,10 +212,11 @@ function actor(data,id){
    // Look into bends and check the crossing while waiting.
    const [x1,z1]=m.route.sample(m.s+1.25)
    const turn=Math.sin(Math.atan2(x1-m.x,z1-m.z)-a)
-   const glance=Math.sin(t*1.47+m.id*2)*.26*(1-weight)+.04*Math.sin(t*.88+m.id)
+   const glance=Math.sin(t*.68+phase)*(.24-.148*weight)+.14*Math.sin(.31*t+phase)**7
    neck.rotateOnWorldAxis(new V(0,1,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert()),.26*turn+glance)
    root.updateMatrixWorld(true)
   }
+  if(!m)neck.rotateOnWorldAxis(new V(0,1,0).applyQuaternion(neck.parent.getWorldQuaternion(new Q()).invert()),Math.sin(t*.71+phase)*.18)
   if(hood.visible){
    const b=limbs[1],arm=b.arm.getWorldPosition(new V())
    let side=Math.sign(arm.x)
@@ -222,7 +246,7 @@ function actor(data,id){
   pack.visible=p.pack&&!p.sit&&p.span>0
   if(pack.visible){
    pack.position.copy(spine.getWorldPosition(new V()))
-   pack.position.z-=.053;pack.position.y-=.022;pack.rotation.set(.088,.044*weight*Math.sin(walk.time*5.236),.02*weight*Math.cos(walk.time*5.236))
+   pack.position.z-=.015;pack.position.y-=.006;pack.rotation.set(.088,.044*weight*Math.sin(walk.time*5.236),.02*weight*Math.cos(walk.time*5.236))
   }
   groundShade(a,light,distance)
   frame.scale.setScalar(h);frame.position.set(x,y+.008,z);frame.rotation.y=a;frame.visible=true
@@ -242,7 +266,7 @@ export function students(scene,cam){
   draw(p,x,y,z,a,h,t,light,weather){
    if(!pools.length||used>=26)return false
    const d=(cam.position.x-x)**2+(cam.position.z-z)**2+(cam.position.y-y)**2
-   if(d>79*79||d<.57)return false
+   if(d>65*65||d<.13)return false
    let pool=pools[(p.serial+Math.floor(p.serial/5))%pools.length],i=pool.count++
    if(!pool.actors[i]){
     let item=actor(pool.data,i*5+1)
